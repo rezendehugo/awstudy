@@ -16,7 +16,7 @@ const credentialNames = new Set([
   "openaiapikey", "githubtoken", "ghtoken", "clabtranslationapitoken",
 ]);
 const quotedAssignments = /(?:^|[^\w$])([A-Za-z_]\w*)["']?\]?\s*[:=]\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\x60((?:\\.|[^\x60\\])*)\x60)/g;
-const bareAssignment = /^\s*(?:export\s+)?([A-Za-z_]\w*)\s*[:=]\s*([^"'\x60\s#;,{}\[\]]+)\s*(?:#.*)?$/;
+const bareAssignment = /^\s*(?:export\s+)?(["']?)([A-Za-z_]\w*)\1\s*[:=]\s*([^"'\x60\s#;,{}\[\]]+)(?:\s*;)?\s*(?:#.*)?$/;
 const placeholder = /^(?:<[^>]*>|\$\{[^}]*\}|\$[A-Z_][A-Z0-9_]*|\$?\{\{.*\}\})$/i;
 
 function git(args, cwd) {
@@ -31,18 +31,21 @@ function gitPaths(args, cwd) {
   return git(args, cwd).toString("utf8").split("\0").filter(Boolean);
 }
 
-function containsCredentialAssignment(line) {
+function containsCredentialAssignment(line, nextLine) {
   function isCredential(name, value) {
     const normalizedName = name.replaceAll("_", "").toLowerCase();
     const literal = value.trim();
     return credentialNames.has(normalizedName) && literal !== "" && !placeholder.test(literal);
   }
 
-  for (const [, name, doubleQuoted, singleQuoted, backtickQuoted] of line.matchAll(quotedAssignments)) {
+  const source = nextLine !== undefined && /[:=][ \t]*$/.test(line) ? `${line}\n${nextLine}` : line;
+  for (const match of source.matchAll(quotedAssignments)) {
+    if (match.index >= line.length) break;
+    const [, name, doubleQuoted, singleQuoted, backtickQuoted] = match;
     if (isCredential(name, doubleQuoted ?? singleQuoted ?? backtickQuoted)) return true;
   }
   const bare = bareAssignment.exec(line);
-  return bare ? isCredential(bare[1], bare[2]) : false;
+  return bare ? isCredential(bare[2], bare[3]) : false;
 }
 
 function scanFile(fileId, contents) {
@@ -54,7 +57,7 @@ function scanFile(fileId, contents) {
     for (const [kind, pattern] of patterns) {
       if (pattern.test(line)) findings.push(`${location}: ${kind}`);
     }
-    if (containsCredentialAssignment(line)) findings.push(`${location}: credential assignment`);
+    if (containsCredentialAssignment(line, lines[index + 1])) findings.push(`${location}: credential assignment`);
   }
   return findings;
 }

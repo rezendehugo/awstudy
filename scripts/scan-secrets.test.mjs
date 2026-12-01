@@ -30,6 +30,8 @@ test("secret scanner accepts clean tracked and unignored source", (t) => {
     "const githubToken = process.env.GITHUB_TOKEN;",
     "process.env.CLAB_TRANSLATION_API_TOKEN = runtimeValue;",
     'const config = { GITHUB_TOKEN: "${GITHUB_TOKEN}" };',
+    "const openaiApiKey =",
+    '  "${OPENAI_API_KEY}";',
   ].join("\n"));
   execFileSync("git", ["add", "tracked.env", ".gitignore"], { cwd });
 
@@ -110,4 +112,25 @@ test("secret scanner redacts filenames even when multiple values match on one li
   }
   assert.match(output, /file #\d+:1: AWS access key ID/);
   assert.equal(output.match(/file #\d+:1: credential assignment/g)?.length, 2);
+});
+
+test("secret scanner detects adjacent-line literals, quoted YAML keys and shell terminators", async (t) => {
+  const secret = ["opaque", "synthetic", "no-service"].join("-");
+  const fixtures = [
+    ["quoted-key.yml", `  "OPENAI_API_KEY": ${secret}`, 1],
+    ["multiline.js", `const stripeSecretKey =\n  "${secret}";`, 1],
+    ["multiline.json", `{\n  "AWS_SECRET_ACCESS_KEY":\n    "${secret}"\n}`, 2],
+    ["assignment.sh", `GITHUB_TOKEN=${secret};\n`, 1],
+    ["export.sh", `export CLAB_TRANSLATION_API_TOKEN=${secret}; # comment\n`, 1],
+  ];
+  for (const [filename, contents, line] of fixtures) {
+    await t.test(filename, (t) => {
+      const cwd = createRepository(t);
+      writeFileSync(join(cwd, filename), contents);
+      const result = scan(cwd);
+      assert.equal(result.status, 1);
+      assert.equal(result.stderr.trim(), `[secret-scan] file #1:${line}: credential assignment`);
+      assert.equal((result.stdout + result.stderr).includes(secret), false);
+    });
+  }
 });

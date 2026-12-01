@@ -19,7 +19,12 @@ test("quality workflow audits the full lockfile before dependency installation",
 test("translation release checks fail without leaking grep error paths", async (t) => {
   const workflow = readRepositoryFile(".github/workflows/translation-engine.yml");
   const shell = workflow.split("        run: |\n").at(-1).split("\n").map((line) => line.slice(10)).join("\n");
-  for (const failedScan of [1, 2]) {
+  const diagnostics = [
+    "Translation credential scan could not complete.",
+    "Translation service-reference scan could not complete.",
+  ];
+  for (const [index, diagnostic] of diagnostics.entries()) {
+    const failedScan = index + 1;
     await t.test(`grep error in scan ${failedScan}`, () => {
       const syntheticPath = ["opaque", "filename", "synthetic"].join("-");
       const result = spawnSync("bash", ["-e", "-o", "pipefail", "-c", `
@@ -34,7 +39,9 @@ test("translation release checks fail without leaking grep error paths", async (
         ${shell}
       `], { cwd: new URL("..", import.meta.url), encoding: "utf8" });
       assert.ifError(result.error);
-      assert.notEqual(result.status, 0);
+      assert.equal(result.status, 2);
+      assert.equal(result.stdout, "");
+      assert.equal(result.stderr.trim(), diagnostic);
       assert.equal((result.stdout + result.stderr).includes(syntheticPath), false);
     });
   }

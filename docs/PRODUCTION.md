@@ -33,17 +33,19 @@ npm run translation:test
   tracked and unignored files in the worktree and changed staged files for common
   AWS, GitHub, Stripe, and OpenAI credential formats, PEM private keys, and
   literal assignments to known credential variables in source and configuration.
-  It reports the rule, line number, and a file number. To resolve the number
-  privately, sort and deduplicate the NUL-separated output of
-  `git ls-files -z --cached --others --exclude-standard` and count from 1.
-  Logs omit filenames and values. The scan skips Git history, ignored untracked files, worktree
-  symlinks, binary files, and files larger than 8 MiB. Review undetected formats,
-  deployment configuration, and the release archive separately.
+  It recognizes quoted values on the same line as the assignment operator or
+  on the immediately following line. Logs report the rule, line number, and a
+  file number. To resolve the number privately, deduplicate the NUL-separated
+  output of `git ls-files -z --cached --others --exclude-standard`, then order
+  paths using JavaScript's default `.sort()` and count from 1.
+  The scan skips Git history, ignored untracked files, worktree symlinks, binary
+  files, and files larger than 8 MiB. Review undetected formats, deployment
+  configuration, and the release archive separately.
 - `audit:dependencies` submits locked npm package names and versions to the
   configured npm registry before installation. It includes development and
-  transitive dependencies. It exits nonzero when the registry reports a high or critical
-  advisory or when the audit cannot complete. Review lower-severity findings and
-  dependencies outside npm separately.
+  transitive dependencies. It exits nonzero if the registry reports a high or
+  critical advisory or the audit cannot complete. Review lower-severity findings
+  and dependencies outside npm separately.
 
 ## Staging smoke checks
 
