@@ -12,7 +12,7 @@
     "start": "NODE_ENV=production node --experimental-strip-types server/index.ts",
     "lint": "eslint src server shared tests vite.config.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts scripts/*.test.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs scripts/*.test.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "audit:dependencies": "npm audit --package-lock-only --include=dev --audit-level=high --ignore-scripts",
     "e2e": "node scripts/run-cypress.mjs",
