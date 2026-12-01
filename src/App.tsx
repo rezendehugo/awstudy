@@ -1,0 +1,242 @@
+import { useCallback, useEffect, useState } from "react";
+import type {
+  Attempt,
+  AttemptResult,
+  SaveResponseInput,
+  StartAttemptInput,
+  CertificationId,
+  DomainId,
+  StudyLocale,
+} from "../shared/types.ts";
+import { api, type BootstrapData } from "./api.ts";
+import { HomeView } from "./components/HomeView.tsx";
+import { LearnView } from "./components/LearnView.tsx";
+import { ResultsView } from "./components/ResultsView.tsx";
+import { SessionView } from "./components/SessionView.tsx";
+import { SetupView } from "./components/SetupView.tsx";
+import { Shell, type View } from "./components/Shell.tsx";
+import { readLocalePreference, writeLocalePreference } from "./locale.ts";
+import { localizeContentSections } from "./localization/content.pt-BR.ts";
+import { registerGeneratedQuestionTranslations } from "./localization/questions.pt-BR.ts";
+
+type Atmosphere = "day" | "dusk" | "night";
+
+const APP_COPY = {
+  en: {
+    title: "AWS Certification Study Lab", loadFailed: "Could not load the app", startFailed: "Could not start session",
+    saveFailed: "Could not save your answer", checkFailed: "Could not check your answer", submitFailed: "Could not submit your session",
+    resultFailed: "Could not load result", fatal: "Study Lab could not start.", retry: "Try again", loading: "Preparing your study lab…", dismiss: "Dismiss",
+  },
+  "pt-BR": {
+    title: "Cloud Certification Lab | Português", loadFailed: "Não foi possível carregar o aplicativo", startFailed: "Não foi possível iniciar a sessão",
+    saveFailed: "Não foi possível salvar sua resposta", checkFailed: "Não foi possível conferir sua resposta", submitFailed: "Não foi possível entregar sua sessão",
+    resultFailed: "Não foi possível carregar o resultado", fatal: "Não foi possível iniciar o Study Lab.", retry: "Tentar novamente", loading: "Preparando seu ambiente de estudo…", dismiss: "Fechar",
+  },
+} as const;
+
+function savedAtmosphere(): Atmosphere {
+  const value = window.localStorage.getItem("cloud-certification-lab:atmosphere");
+  return value === "dusk" || value === "night" ? value : "day";
+}
+
+export function App() {
+  const [localePreference, setLocalePreference] = useState(() =>
+    readLocalePreference(window.localStorage, window.location.href),
+  );
+  const { locale } = localePreference;
+  const copy = APP_COPY[locale];
+  const [localeResourcesReady, setLocaleResourcesReady] = useState(locale === "en");
+  const [data, setData] = useState<BootstrapData | null>(null);
+  const localizedContent = data ? localizeContentSections(data.content, locale) : [];
+  const [view, setView] = useState<View>("home");
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [result, setResult] = useState<AttemptResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [certificationId, setCertificationId] = useState<CertificationId>("aif-c01");
+  const [learnDomainId, setLearnDomainId] = useState<DomainId | undefined>();
+  const [practiceDomainIds, setPracticeDomainIds] = useState<DomainId[] | undefined>();
+  const [focusMode, setFocusMode] = useState(() => window.localStorage.getItem("cloud-certification-lab:focus-mode") === "true");
+  const [atmosphere, setAtmosphere] = useState<Atmosphere>(savedAtmosphere);
+
+  useEffect(() => {
+    window.localStorage.setItem("cloud-certification-lab:focus-mode", String(focusMode));
+  }, [focusMode]);
+
+  useEffect(() => {
+    window.localStorage.setItem("cloud-certification-lab:atmosphere", atmosphere);
+  }, [atmosphere]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = copy.title;
+    writeLocalePreference(window.localStorage, locale);
+    if (localePreference.cleanUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+      window.history.replaceState(window.history.state, "", localePreference.cleanUrl);
+    }
+  }, [locale, localePreference.cleanUrl]);
+
+  useEffect(() => {
+    let active = true;
+    if (locale === "en") {
+      setLocaleResourcesReady(true);
+      return () => { active = false; };
+    }
+    setLocaleResourcesReady(false);
+    void import("./localization/generated.ts").then(({ generatedQuestionTranslations }) => {
+      registerGeneratedQuestionTranslations(generatedQuestionTranslations());
+      if (active) setLocaleResourcesReady(true);
+    });
+    return () => { active = false; };
+  }, [locale]);
+
+  function changeLocale(nextLocale: StudyLocale) {
+    setLocalePreference((current) => ({ ...current, locale: nextLocale }));
+  }
+
+  function reportError(caught: unknown, fallback: string) {
+    setError(locale === "en" && caught instanceof Error ? caught.message : fallback);
+  }
+
+  const refresh = useCallback(async () => {
+    const next = await api.bootstrap();
+    setData(next);
+    if (!result && next.recentResults[0]) setResult(next.recentResults[0]);
+  }, [result]);
+
+  useEffect(() => {
+    void refresh().catch((caught) =>
+      setError(locale === "en" && caught instanceof Error ? caught.message : copy.loadFailed),
+    );
+  }, [refresh]);
+
+  async function startAttempt(input: StartAttemptInput) {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await api.startAttempt(input);
+      setAttempt(next);
+    } catch (caught) {
+      setError(locale === "en" && caught instanceof Error ? caught.message : copy.startFailed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveResponse(input: SaveResponseInput): Promise<Attempt> {
+    if (!attempt) throw new Error("No active attempt");
+    try {
+      setError(null);
+      const next = await api.saveResponse(attempt.id, input);
+      setAttempt(next);
+      return next;
+    } catch (caught) {
+      reportError(caught, copy.saveFailed);
+      throw caught;
+    }
+  }
+
+  async function checkAnswer(questionId: string): Promise<Attempt> {
+    if (!attempt) throw new Error("No active attempt");
+    try {
+      setError(null);
+      const next = await api.checkAnswer(attempt.id, questionId);
+      setAttempt(next);
+      return next;
+    } catch (caught) {
+      reportError(caught, copy.checkFailed);
+      throw caught;
+    }
+  }
+
+  const submit = useCallback(async (): Promise<AttemptResult> => {
+    if (!attempt) throw new Error("No active attempt");
+    try {
+      setError(null);
+      const next = await api.submit(attempt.id);
+      setResult(next);
+      setAttempt(null);
+      setView("results");
+      await refresh();
+      return next;
+    } catch (caught) {
+      reportError(caught, copy.submitFailed);
+      throw caught;
+    }
+  }, [attempt, refresh]);
+
+  async function selectResult(id: string) {
+    try {
+      const next = await api.getResult(id);
+      setResult(next);
+    } catch (caught) {
+      setError(locale === "en" && caught instanceof Error ? caught.message : copy.resultFailed);
+    }
+  }
+
+
+  if (error && !data) {
+    return <div className="fatal" lang={locale}><strong>{copy.fatal}</strong><p>{error}</p><button className="button primary" onClick={() => { setError(null); void refresh().catch((caught) => reportError(caught, copy.loadFailed)); }}>{copy.retry}</button></div>;
+  }
+  if (!data || !localeResourcesReady) return <div className="loading" lang={locale} role="status" aria-live="polite">{copy.loading}</div>;
+  if (attempt) {
+    return (
+      <SessionView
+        attempt={attempt}
+        domains={data.certifications.find((item) => item.id === attempt.certificationId)?.domains ?? []}
+        onSave={saveResponse}
+        onCheck={checkAnswer}
+        onSubmit={submit}
+        error={error}
+        locale={locale}
+        onLocaleChange={changeLocale}
+      />
+    );
+  }
+
+  return (
+    <Shell view={view} onNavigate={setView} certifications={data.certifications} certificationId={certificationId} onCertificationChange={setCertificationId} focusMode={focusMode} onFocusModeChange={setFocusMode} atmosphere={atmosphere} onAtmosphereChange={setAtmosphere} locale={locale} onLocaleChange={changeLocale}>
+      {error && (
+        <div className="error-banner" role="alert">
+          <span>{error}</span>
+          <button onClick={() => setError(null)}>{copy.dismiss}</button>
+        </div>
+      )}
+      {view === "home" && (
+        <HomeView
+          data={data}
+          certificationId={certificationId}
+          locale={locale}
+          onNavigate={setView}
+          onLearn={(domainId) => { setLearnDomainId(domainId); setView("learn"); }}
+          onResume={(active) => setAttempt(active)}
+        />
+      )}
+      {view === "learn" && (
+        <LearnView
+          content={localizedContent}
+          certification={data.certifications.find((item) => item.id === certificationId)!}
+          selectedDomainId={learnDomainId}
+          onSelectedDomainChange={setLearnDomainId}
+          locale={locale}
+        />
+      )}
+      {view === "practice" && (
+        <SetupView mode="practice" busy={busy} onStart={startAttempt} certification={data.certifications.find((item) => item.id === certificationId)!} initialDomainIds={practiceDomainIds} locale={locale} />
+      )}
+      {view === "simulation" && (
+        <SetupView mode="simulation" busy={busy} onStart={startAttempt} certification={data.certifications.find((item) => item.id === certificationId)!} locale={locale} />
+      )}
+      {view === "results" && (
+        <ResultsView
+          result={result}
+          history={data.recentResults}
+          certifications={data.certifications}
+          locale={locale}
+          onSelect={(id) => void selectResult(id)}
+          onPracticeDomain={(domainId) => { setPracticeDomainIds([domainId]); setView("practice"); }}
+        />
+      )}
+    </Shell>
+  );
+}

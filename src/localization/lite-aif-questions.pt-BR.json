@@ -1,0 +1,791 @@
+{
+  "aif-q004": {
+    "stem": "Um fabricante desenvolveu um modelo para classificar fotos de peças como defeituosas ou não defeituosas. A equipe quer saber a proporção de imagens classificadas corretamente. Qual métrica de avaliação deve usar?",
+    "options": {
+      "A": "Erro absoluto médio (mean absolute error, MAE)",
+      "B": "Número de épocas de treinamento",
+      "C": "Raiz do erro quadrático médio (root mean squared error, RMSE)",
+      "D": "Acurácia (accuracy)"
+    },
+    "explanation": "A acurácia (accuracy) é a proporção de previsões corretas entre todas as previsões. Portanto, ela mede diretamente a parcela das imagens que o modelo classificou corretamente.\nA raiz do erro quadrático médio (root mean squared error, RMSE) e o erro absoluto médio (mean absolute error, MAE) são métricas de regressão: medem diferenças entre valores numéricos previstos e observados, não a proporção de classificações corretas. O número de épocas de treinamento (epochs) é uma configuração do processo de treinamento, não uma métrica de avaliação.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q006": {
+    "stem": "Uma empresa executa um pipeline de aprendizado de máquina (machine learning, ML) em produção no Amazon SageMaker AI. As solicitações podem conter payloads (dados enviados em cada solicitação) de até 1 GB e levar até uma hora para serem processadas; a empresa precisa de latência quase em tempo real (near real-time latency). Qual modalidade de inferência do SageMaker AI atende a esses requisitos?",
+    "options": {
+      "A": "Inferência em tempo real (real-time inference)",
+      "B": "Transformação em lote (batch transform)",
+      "C": "Inferência sem servidor (serverless inference)",
+      "D": "Inferência assíncrona (asynchronous inference)"
+    },
+    "explanation": "A inferência assíncrona (asynchronous inference) foi projetada para payloads grandes (até 1 GB) e processamentos longos (até uma hora). Ela enfileira as solicitações e as processa em segundo plano; os resultados ficam disponíveis quando o processamento termina. Nesse contexto, ‘quase em tempo real’ não significa uma resposta síncrona imediata: a chamada retorna um identificador e o local do resultado, que só fica disponível após o processamento. A modalidade se encaixa no perfil descrito porque aceita payloads grandes e processamento demorado sem exigir que o cliente aguarde a resposta na mesma chamada. Ela não atende a aplicações que exigem latência inferior a um segundo.\nA inferência em tempo real atende a payloads menores e respostas síncronas rápidas; entradas de 1 GB e processamento de até uma hora excederiam os limites dessa modalidade. A inferência sem servidor é adequada para tráfego intermitente, mas também não atende a payloads desse tamanho nem a processamentos tão longos. A transformação em lote processa conjuntos de dados offline e não foi projetada para atender a requisitos de latência quase em tempo real.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q007": {
+    "stem": "Uma empresa precisa desenvolver modelos para várias tarefas novas, mas relacionadas. Em vez de treinar modelos do zero (from scratch), ela quer adaptar modelos pré-treinados existentes. Qual estratégia de aprendizado de máquina (machine learning, ML) atende a esse requisito?",
+    "options": {
+      "A": "Aumente o número de épocas",
+      "B": "Use aprendizado por transferência (transfer learning)",
+      "C": "Diminua o número de épocas",
+      "D": "Use aprendizado não supervisionado (unsupervised learning)"
+    },
+    "explanation": "O aprendizado por transferência (transfer learning) adapta a uma tarefa nova um modelo que já foi treinado em outra tarefa relacionada, reaproveitando o conhecimento aprendido e economizando tempo e dados em comparação com treinar do zero.\nAumentar ou diminuir o número de épocas altera quantas vezes o modelo percorre os dados de treinamento; isso não adapta, por si só, um modelo pré-treinado a uma nova tarefa. O aprendizado não supervisionado identifica padrões em dados sem rótulos, mas é uma abordagem de aprendizado diferente — não uma estratégia para reaproveitar e adaptar um modelo já treinado.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q011": {
+    "stem": "Uma empresa está desenvolvendo um modelo de aprendizado de máquina (machine learning, ML) com o Amazon SageMaker e precisa compartilhar e gerenciar atributos (features) usados no desenvolvimento de modelos entre várias equipes. Qual recurso do SageMaker atende a esse requisito?",
+    "options": {
+      "A": "Amazon SageMaker Data Wrangler",
+      "B": "Amazon SageMaker Feature Store",
+      "C": "Amazon SageMaker Clarify",
+      "D": "Amazon SageMaker Model Cards"
+    },
+    "explanation": "O Amazon SageMaker Feature Store centraliza o armazenamento, o compartilhamento e a reutilização de atributos (features) de aprendizado de máquina (machine learning), permitindo que várias equipes os gerenciem e reutilizem no desenvolvimento de modelos.\nO Amazon SageMaker Data Wrangler prepara e transforma dados; o Amazon SageMaker Clarify ajuda a detectar viés e a avaliar a explicabilidade; e o Amazon SageMaker Model Cards documenta informações sobre modelos. Esses recursos não têm como finalidade principal compartilhar atributos entre equipes.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q014": {
+    "stem": "Uma startup está criando um aplicativo educativo de perguntas e respostas. Ele faz perguntas como: \"Uma sacola contém seis bolinhas de gude vermelhas, quatro verdes e três amarelas. Qual é a probabilidade de tirar uma bolinha de gude verde?\" Qual abordagem atende a esse requisito com o menor esforço operacional (operational overhead)?",
+    "options": {
+      "A": "Treine um modelo de regressão com aprendizado supervisionado (supervised learning) para prever a probabilidade",
+      "B": "Construa um modelo de aprendizado não supervisionado (unsupervised learning) para estimar a densidade de probabilidade",
+      "C": "Use aprendizado por reforço (reinforcement learning) para treinar um modelo que retorne a probabilidade",
+      "D": "Escreva um código simples que calcule a probabilidade usando regras aritméticas básicas"
+    },
+    "explanation": "A probabilidade pode ser calculada dividindo o número de resultados favoráveis pelo total de resultados. Algumas linhas de código com operações aritméticas fornecem a resposta exata, sem precisar coletar dados nem treinar e implantar um modelo. Assim, essa abordagem exige menos esforço para colocar em operação e manter.\nAs outras três opções de aprendizado de máquina exigiriam um fluxo de coleta de dados, treinamento, ajuste e hospedagem desnecessário para um problema cuja resposta pode ser calculada diretamente. A regressão supervisionada apenas estimaria um valor conhecido; o aprendizado não supervisionado procura padrões em dados sem rótulos, o que é irrelevante quando a fórmula já é conhecida; e o aprendizado por reforço trata de decisões sequenciais guiadas por recompensas, não de uma questão aritmética estática.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q015": {
+    "stem": "Uma empresa implantou um modelo em produção e quer uma métrica que reflita a eficiência do modelo durante a operação (runtime). Qual métrica deve usar?",
+    "options": {
+      "A": "Latência média de inferência (average inference latency)",
+      "B": "Pontuação de satisfação do cliente (CSAT)",
+      "C": "Número de exemplos de treinamento",
+      "D": "Tempo de treinamento por época"
+    },
+    "explanation": "A latência média de inferência mede o tempo que o modelo leva para retornar uma previsão após receber uma solicitação. Em produção, uma latência menor significa respostas mais rápidas; por isso, essa métrica indica a eficiência operacional do modelo durante a operação (runtime).\nA pontuação de satisfação do cliente (CSAT) mede a satisfação dos usuários, um resultado de negócio que não indica a eficiência operacional do modelo. O tempo de treinamento por época e o número de exemplos de treinamento dizem respeito à etapa de treinamento, não ao desempenho do modelo durante a operação.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q016": {
+    "stem": "Uma equipe de suporte de uma empresa de telecomunicações quer transcrever chamadas telefônicas gravadas para texto, para que a equipe possa analisar o que os clientes discutiram. Qual solução atende a esse requisito?",
+    "options": {
+      "A": "Crie rótulos de classificação com o Amazon Comprehend",
+      "B": "Crie um chatbot conversacional com o Amazon Lex",
+      "C": "Converta as gravações de chamadas em texto com o Amazon Transcribe",
+      "D": "Extraia informações das gravações com Amazon SageMaker Model Monitor"
+    },
+    "explanation": "O Amazon Transcribe converte a fala das gravações em texto. A equipe pode então analisar a transcrição para identificar os principais pontos discutidos; o serviço de transcrição padrão não extrai esses pontos automaticamente.\nO Amazon Comprehend analisa texto em busca de insights como classificação, mas precisa de texto em vez de áudio bruto como entrada. O Amazon Lex cria chatbots conversacionais e não transcreve gravações existentes. O Amazon SageMaker Model Monitor acompanha modelos implantados e detecta desvios (drift); não transcreve áudio.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q017": {
+    "stem": "Uma empresa varejista acumulou petabytes de dados de clientes sem rótulos ou categorias predefinidas. Ela quer agrupar esses clientes em segmentos distintos para direcionar promoções personalizadas. Qual abordagem de aprendizado de máquina atende melhor a esse objetivo?",
+    "options": {
+      "A": "Aprendizado supervisionado (supervised learning)",
+      "B": "Aprendizado não supervisionado (unsupervised learning)",
+      "C": "Aprendizado por reforço (reinforcement learning)",
+      "D": "Aprendizado semissupervisionado (semi-supervised learning)"
+    },
+    "explanation": "O aprendizado não supervisionado (unsupervised learning) descobre padrões e agrupamentos naturais em dados sem rótulos, por isso é adequado para segmentar clientes quando não existem categorias predefinidas, como neste caso.\nO aprendizado supervisionado exige dados de treinamento rotulados, com um resultado conhecido para cada registro, que a empresa não possui. O aprendizado por reforço treina um agente por meio de recompensas e penalidades enquanto ele interage com um ambiente; isso não se aplica ao agrupamento de um conjunto estático de clientes. O aprendizado semissupervisionado combina uma pequena quantidade de dados rotulados com um conjunto maior de dados sem rótulos, mas aqui não há rótulo algum; portanto, o aprendizado puramente não supervisionado é o mais adequado.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q020": {
+    "stem": "Uma empresa deseja usar inteligência artificial (artificial intelligence, AI) para proteger sua aplicação contra ameaças, verificando se o endereço IP de origem de uma solicitação recebida é suspeito. Qual solução atende a esse requisito?",
+    "options": {
+      "A": "Construa um sistema de reconhecimento de fala",
+      "B": "Desenvolva um sistema de detecção de anomalias (anomaly detection)",
+      "C": "Crie um sistema de previsão de fraude",
+      "D": "Configure um sistema de reconhecimento de entidades nomeadas usando processamento de linguagem natural (natural language processing, NLP)"
+    },
+    "explanation": "Um sistema de detecção de anomalias (anomaly detection) aprende os padrões considerados normais e sinaliza desvios. Assim, pode identificar endereços IP com comportamento suspeito, atendendo ao objetivo de detectar possíveis ameaças.\nUm sistema de reconhecimento de fala converte áudio em texto e não analisa a origem das conexões. Um sistema de reconhecimento de entidades nomeadas extrai entidades — como nomes de pessoas, organizações e locais — de textos; isso não é detecção de ameaças de rede. Já a previsão de fraude estima padrões ou tendências de fraude, em vez de identificar se o IP de origem de uma solicitação recebida é suspeito.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q027": {
+    "stem": "Uma empresa desenvolveu um modelo de classificação de imagens e quer que um aplicativo web o invoque para gerar previsões em tempo real (real-time predictions). Ela precisa de uma solução totalmente gerenciada para hospedar o modelo e ajustar automaticamente a capacidade à demanda. Qual solução atende a esses requisitos?",
+    "options": {
+      "A": "Implante o modelo com o Amazon SageMaker Serverless Inference",
+      "B": "Use o Amazon CloudFront para implantar o modelo",
+      "C": "Use o Amazon API Gateway para hospedar o modelo e fornecer previsões",
+      "D": "Use o AWS Batch para hospedar o modelo e fornecer previsões"
+    },
+    "explanation": "O Amazon SageMaker Serverless Inference é totalmente gerenciado: hospeda o modelo, fornece previsões sob demanda e ajusta automaticamente a capacidade de computação. Assim, o aplicativo web obtém previsões em tempo real (real-time predictions) sem que a empresa precise gerenciar essa capacidade.\nO Amazon CloudFront é uma rede de distribuição de conteúdo: armazena conteúdo em cache e o distribui para reduzir a latência, mas não hospeda modelos de aprendizado de máquina (machine learning, ML) nem gera previsões. O Amazon API Gateway cria e gerencia a camada de API que fica à frente de um serviço de back-end; não hospeda o modelo nem executa inferência por conta própria, então ainda seria necessário um serviço de computação por trás dele. O AWS Batch executa tarefas de computação em lote em recursos gerenciados e é indicado para processamento em massa off-line, não para fornecer a um aplicativo web previsões sob demanda e de baixa latência (low latency).",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q031": {
+    "stem": "Uma pesquisadora de fauna silvestre tem um grande acervo de fotos de animais e quer identificar e categorizar automaticamente os que aparecem em cada imagem, sem trabalho manual. Qual técnica atende a esse objetivo?",
+    "options": {
+      "A": "Reconhecimento de entidades nomeadas (named entity recognition)",
+      "B": "Preenchimento de imagem (inpainting)",
+      "C": "Detecção de objetos (object detection)",
+      "D": "Detecção de anomalias (anomaly detection)"
+    },
+    "explanation": "A detecção de objetos é uma técnica de visão computacional (computer vision) que localiza e classifica objetos em uma imagem. Assim, pode identificar cada animal e atribuí-lo a uma categoria sem trabalho manual.\nA detecção de anomalias sinaliza dados que se desviam de padrões normais; não identifica o conteúdo de uma imagem. O reconhecimento de entidades nomeadas (named entity recognition) é uma técnica de processamento de linguagem natural (natural language processing, NLP) que extrai entidades, como nomes e locais, de textos. O preenchimento de imagem (inpainting) é uma técnica generativa que preenche regiões ausentes ou removidas de uma imagem; não identifica os objetos nela.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q457": {
+    "stem": "Uma equipe de uma empresa de logística está desenvolvendo um modelo de aprendizado de máquina (machine learning, ML) para prever atrasos nas entregas. Organize as etapas do ciclo de vida de desenvolvimento de ML na ordem correta, da primeira à última.",
+    "options": {
+      "A": "Treine o modelo no conjunto de dados preparado para aprender padrões que preveem atrasos",
+      "B": "Faça a engenharia de atributos (feature engineering) e limpe os dados coletados para preparar o conjunto de dados para treinamento",
+      "C": "Implante o modelo validado em um endpoint para que os aplicativos possam solicitar previsões",
+      "D": "Defina o problema de negócio e a métrica de sucesso para prever atrasos",
+      "E": "Colete registros históricos de remessa e entrega dos sistemas de origem"
+    },
+    "explanation": "O ciclo de vida de ML começa com a definição do problema de negócio e da métrica de sucesso (D), pois as etapas seguintes dependem de saber o que será previsto e como o sucesso será medido. Depois, a equipe coleta os dados brutos (E), prepara os dados e faz a engenharia de atributos (feature engineering) para obter um conjunto pronto para treinamento (B), treina o modelo (A) e, por fim, implanta o modelo validado em um endpoint (C) para que as aplicações solicitem previsões.\nComeçar pela coleta ou pelo treinamento, antes de definir o objetivo de negócio, pode levar à criação do modelo errado com dados inadequados. A preparação dos dados e a engenharia de atributos (feature engineering; B) vêm depois da coleta (E), pois não é possível limpar ou transformar dados que ainda não foram obtidos. A implantação (C) é a última etapa apresentada: o modelo só pode ser disponibilizado depois de treinado e validado.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q458": {
+    "stem": "Associe cada abordagem ou técnica de aprendizado de máquina, apresentada à esquerda, ao cenário que melhor a representa, à direita. Cada item deve ser associado a exatamente um cenário.",
+    "options": {
+      "A": "Aprendizado supervisionado — classificação (supervised learning — classification)",
+      "B": "Aprendizado não supervisionado — agrupamento (unsupervised learning — clustering)",
+      "C": "Aprendizado por reforço (reinforcement learning)",
+      "D": "Aprendizado supervisionado — regressão (supervised learning — regression)"
+    },
+    "matchChoices": {
+      "1": "Agrupar clientes de varejo em segmentos com base no comportamento de compra quando não existem rótulos predefinidos",
+      "2": "Prever o valor em dólares da venda de uma casa a partir de características como tamanho e localização",
+      "3": "Treinar um robô de armazém para navegar, recompensando movimentos bem-sucedidos e penalizando colisões",
+      "4": "Rotular e-mails recebidos como spam ou não spam usando um conjunto de dados de e-mails previamente rotulados"
+    },
+    "explanation": "O aprendizado supervisionado para classificação (supervised classification; A) usa exemplos rotulados para atribuir entradas a categorias, como classificar e-mails como spam ou não spam (4). O aprendizado não supervisionado (unsupervised learning) encontra agrupamentos (clustering) em dados sem rótulos, como na segmentação de clientes (1). O aprendizado por reforço (reinforcement learning; C) aprende por tentativa e erro, recebendo recompensas ou penalidades ao interagir com um ambiente, como no treinamento do robô (3). A regressão supervisionada (supervised regression; D) prevê um valor numérico contínuo, como o preço de venda de uma casa (2).\nA distinção principal está no tipo de resultado e nos dados usados: classificação prevê categorias; regressão, números; ambas usam exemplos rotulados. O clustering procura grupos sem rótulos. Já o aprendizado por reforço não depende de um conjunto fixo de exemplos rotulados: aprende com os sinais de recompensa recebidos durante a interação. O preço de uma casa (2) é um valor contínuo, portanto corresponde à regressão, não à classificação.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q002": {
+    "stem": "Uma editora precisa transformar relatórios de pesquisa extensos em resumos concisos que retenham as ideias principais, usando um grande modelo de linguagem (large language model, LLM). Qual solução atende a esse requisito?",
+    "options": {
+      "A": "Crie um mecanismo de recomendação",
+      "B": "Desenvolva um chatbot para resumir documentos",
+      "C": "Construa um sistema de reconhecimento de entidades nomeadas (named entity recognition)",
+      "D": "Crie um sistema de tradução multilíngue"
+    },
+    "explanation": "Um chatbot para resumir documentos usa um LLM para ler textos extensos e produzir uma versão concisa que preserve as ideias principais — exatamente o que a editora precisa.\nUm mecanismo de recomendação sugere itens com base no comportamento do usuário, mas não resume documentos. Um sistema de reconhecimento de entidades nomeadas (named entity recognition) extrai itens como nomes, datas e locais; não produz um resumo coerente. Um sistema de tradução para vários idiomas converte o texto entre idiomas sem reduzi-lo nem sintetizar seu conteúdo.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q010": {
+    "stem": "Um fabricante de dispositivos domésticos inteligentes quer que os aparelhos executem localmente a inferência de um modelo de linguagem, com a menor latência possível (lowest latency). Qual solução atende a esse requisito?",
+    "options": {
+      "A": "Implante grandes modelos de linguagem (LLMs) otimizados nos dispositivos de borda (edge devices)",
+      "B": "Implante modelos de linguagem de pequeno porte (SLMs) otimizados nos dispositivos de borda (edge devices)",
+      "C": "Chame de forma assíncrona, a partir dos dispositivos de borda (edge devices), uma API centralizada de modelo de linguagem de pequeno porte (SLM)",
+      "D": "Chame de forma assíncrona, a partir dos dispositivos de borda (edge devices), uma API centralizada de grande modelo de linguagem (LLM)"
+    },
+    "explanation": "Implantar modelos de linguagem de pequeno porte (small language models, SLMs) otimizados nos dispositivos de borda mantém a inferência local e evita a latência da comunicação com um serviço remoto. Esses modelos são compactos o suficiente para executar em hardware de borda com recursos limitados.\nImplantar grandes modelos de linguagem (large language models, LLMs) nesses dispositivos costuma ser inviável porque seu tamanho e suas necessidades computacionais excedem a capacidade do hardware de borda. Invocar uma API centralizada de SLM ou LLM exige comunicação pela rede; mesmo que as chamadas sejam assíncronas, esse percurso acrescenta latência em vez de minimizá-la.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q012": {
+    "stem": "Uma equipe de engenharia de uma fintech planeja adotar o Amazon Q Developer para entregar funcionalidades mais rapidamente. Como o Amazon Q Developer pode ajudar a equipe?",
+    "options": {
+      "A": "Execute um aplicativo sem provisionar ou gerenciar servidores",
+      "B": "Converta arquivos de áudio em documentos de texto usando modelos de aprendizado de máquina (machine learning, ML)",
+      "C": "Gere trechos de código e mostre referências às fontes e informações sobre as licenças de código aberto correspondentes",
+      "D": "Habilite comandos de voz para codificação e pesquisa em linguagem natural"
+    },
+    "explanation": "O Amazon Q Developer pode aumentar a produtividade ao gerar trechos de código. Quando uma sugestão se parece com código disponível publicamente, a ferramenta pode mostrar referências à fonte e informações sobre a licença associada.\nExecutar um aplicativo sem provisionar ou gerenciar servidores descreve computação sem servidor, como o AWS Lambda. Converter arquivos de áudio em texto é uma função do Amazon Transcribe. Comandos de voz para codificação não são a funcionalidade descrita para o Amazon Q Developer.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q018": {
+    "stem": "Uma equipe de comércio eletrônico está desenvolvendo uma busca visual que aceita tanto uma frase digitada quanto uma foto do produto como consulta. Que tipo de modelo de base (foundation model, FM) deve alimentá-la?",
+    "options": {
+      "A": "Modelo de embeddings de texto (text embedding model)",
+      "B": "Modelo de embeddings multimodais (multimodal embedding model)",
+      "C": "Modelo de geração de imagem",
+      "D": "Modelo de geração multimodal"
+    },
+    "explanation": "Um modelo de embeddings multimodais representa texto e imagens em um mesmo espaço vetorial, permitindo comparar uma frase digitada com uma foto de produto. É disso que a pesquisa visual descrita precisa.\nUm modelo de embeddings de texto representa apenas texto. Um modelo de geração de imagens cria imagens a partir de prompts, em vez de representar consultas para pesquisa. Um modelo generativo multimodal cria conteúdo em diferentes modalidades; não é o tipo de modelo de embeddings usado na busca por similaridade.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q022": {
+    "stem": "Uma agência de marketing está explorando IA generativa (generative AI). Qual dessas tarefas é um caso de uso de IA generativa?",
+    "options": {
+      "A": "Melhorar a segurança da rede com um sistema de detecção de intrusão",
+      "B": "Prever tendências do mercado de ações com base em dados financeiros históricos",
+      "C": "Gerar imagens fotorrealistas a partir de descrições textuais para uma campanha de marketing",
+      "D": "Acelerar consultas ao banco de dados com indexação otimizada"
+    },
+    "explanation": "A IA generativa cria conteúdo novo. Produzir imagens fotorrealistas a partir de descrições de texto para uma campanha de marketing é, portanto, um caso de uso clássico de IA generativa.\nA detecção de intrusão é uma tarefa de segurança e classificação. Prever tendências do mercado de ações com base em dados históricos é uma análise preditiva. Otimizar a indexação do banco de dados é um ajuste de desempenho. Essas outras tarefas não criam conteúdo novo e, portanto, não são casos de uso de IA generativa.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q023": {
+    "stem": "Ao escolher um modelo de base (foundation model, FM) no Amazon Bedrock, uma equipe de pesquisa precisa saber quanto texto pode incluir em um único prompt. Qual propriedade do modelo informa esse limite?",
+    "options": {
+      "A": "Temperatura (temperature)",
+      "B": "Tamanho do modelo (model size)",
+      "C": "Janela de contexto (context window)",
+      "D": "Tamanho do lote (batch size)"
+    },
+    "explanation": "A janela de contexto (context window) define quanto texto, medido em tokens, um modelo de base (foundation model, FM) pode considerar de uma vez. Na prática, o espaço disponível depende do modelo escolhido e do contexto incluído, como instruções, histórico da conversa e trechos recuperados. Alguns modelos também contam os tokens reservados para a resposta nessa mesma janela; quando isso ocorrer, reserve espaço para a saída. Consulte os limites do modelo escolhido ao projetar a aplicação.\nA temperatura (temperature) controla a aleatoriedade da saída, não a capacidade do contexto. O tamanho do modelo (model size) está relacionado à quantidade de parâmetros e à capacidade geral, não ao comprimento do prompt. O tamanho do lote (batch size) indica quantas entradas são processadas juntas, não quanto texto cabe em um prompt.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q032": {
+    "stem": "Um pequeno estúdio quer criar um protótipo no Amazon Bedrock com orçamento limitado e sem assumir compromissos de longo prazo. Qual modelo de preços do Amazon Bedrock é mais adequado?",
+    "options": {
+      "A": "Provisioned Throughput (throughput provisionado)",
+      "B": "Personalização do modelo (model customization)",
+      "C": "Sob demanda (On-Demand)",
+      "D": "Spot Instances (instâncias spot)"
+    },
+    "explanation": "O modelo de preços sob demanda (On-Demand) cobra apenas pelo que é usado, sem compromisso inicial ou de longo prazo, atendendo a um orçamento limitado que exige flexibilidade.\nProvisioned Throughput (throughput provisionado) exige o compromisso e o pagamento de um nível de capacidade fixo ao longo do tempo. A personalização do modelo (model customization) é uma atividade de ajuste fino, não uma opção de preço flexível. Spot Instances (instâncias spot) são uma opção de preço do Amazon EC2, não um modelo de preços do Amazon Bedrock.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q033": {
+    "stem": "Uma equipe de ciência de dados quer implantar rapidamente um modelo de base (foundation model, FM) dentro da própria nuvem privada virtual (virtual private cloud, VPC). Qual serviço ou recurso da AWS permite fazer isso?",
+    "options": {
+      "A": "Amazon Personalize",
+      "B": "PartyRock, um playground do Amazon Bedrock (Amazon Bedrock Playground)",
+      "C": "Amazon SageMaker JumpStart",
+      "D": "Endpoints do Amazon SageMaker AI"
+    },
+    "explanation": "O Amazon SageMaker JumpStart oferece modelos de base pré-treinados que a equipe pode implantar rapidamente dentro da própria VPC e começar a usar de imediato.\nO Amazon Personalize é um serviço de recomendações, não uma ferramenta para implantar modelos de base. O PartyRock é um playground público para experimentar aplicativos, não para implantá-los dentro de uma VPC. Endpoints do Amazon SageMaker AI hospedam modelos para inferência, mas não oferecem o catálogo selecionado de modelos pré-treinados prontos para implantação com poucos cliques — o diferencial do JumpStart.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q035": {
+    "stem": "Uma empresa de varejo mantém grandes volumes de dados de vendas em um banco de dados. Ela quer um aplicativo que permita a funcionários sem conhecimento técnico fazer perguntas em linguagem natural e convertê-las automaticamente em consultas na linguagem de consulta estruturada (Structured Query Language, SQL). Que tipo de modelo é mais adequado para esse aplicativo?",
+    "options": {
+      "A": "Rede neural residual (residual neural network, ResNet)",
+      "B": "Máquina de vetores de suporte (support vector machine, SVM)",
+      "C": "WaveNet",
+      "D": "Transformador generativo pré-treinado (generative pre-trained transformer, GPT)"
+    },
+    "explanation": "O transformador generativo pré-treinado (generative pre-trained transformer, GPT) é um grande modelo de linguagem (LLM) capaz de converter uma solicitação em linguagem natural em uma consulta SQL estruturada. Assim, funcionários podem consultar os dados sem escrever SQL.\nUma rede neural residual (ResNet) é uma arquitetura usada principalmente em visão computacional, não para geração de linguagem. Uma máquina de vetores de suporte (SVM) é um algoritmo supervisionado para classificação ou regressão; não gera consultas SQL a partir de texto. WaveNet é um modelo generativo especializado em áudio e fala, não em converter perguntas em consultas.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q050": {
+    "stem": "Uma empresa usa um modelo de base (base model) do Amazon Bedrock para resumir contratos e treinou um modelo personalizado (custom model) para melhorar a qualidade. A inferência sob demanda não está disponível para esse modelo personalizado na região da AWS escolhida pela empresa. O que ela deve fazer para usá-lo no Amazon Bedrock?",
+    "options": {
+      "A": "Implante o modelo personalizado em um endpoint do Amazon SageMaker AI para inferência em tempo real",
+      "B": "Registre o modelo no Amazon SageMaker Model Registry",
+      "C": "Solicite acesso ao modelo personalizado no Amazon Bedrock",
+      "D": "Compre Provisioned Throughput (throughput provisionado) para o modelo personalizado"
+    },
+    "explanation": "Na terminologia do Amazon Bedrock, um modelo de base (base model) é fornecido pronto para uso, enquanto um modelo personalizado (custom model) resulta da personalização desse modelo. Neste cenário, como a inferência sob demanda não está disponível para o modelo personalizado na região escolhida, a resposta é comprar Provisioned Throughput (throughput provisionado), que reserva capacidade dedicada para inferência. A AWS oferece inferência sob demanda para alguns modelos personalizados, mas o suporte depende do modelo de base, da data de personalização e da região; portanto, Provisioned Throughput não é um requisito universal para todo modelo personalizado.\nImplantar o modelo em um endpoint do Amazon SageMaker AI ou registrá-lo no SageMaker Model Registry são fluxos de trabalho do SageMaker, não formas de invocar um modelo personalizado no Bedrock. A solicitação de acesso se aplica a modelos de base e não substitui as opções de implantação disponíveis para o modelo personalizado.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q055": {
+    "stem": "Uma empresa tem um conjunto de dados tabulares de clientes e está criando um aplicativo para gerar registros sintéticos de clientes com características semelhantes. Que tipo de modelo pode utilizar?",
+    "options": {
+      "A": "XGBoost",
+      "B": "WaveNet",
+      "C": "Rede adversária generativa (generative adversarial network, GAN)",
+      "D": "Rede neural residual"
+    },
+    "explanation": "Uma rede adversária generativa (generative adversarial network, GAN) é formada por duas redes neurais que competem: o gerador cria amostras sintéticas, e o discriminador tenta distinguir as amostras reais das geradas. Durante o treinamento, essa competição ajuda o gerador a produzir dados sintéticos semelhantes aos dados existentes.\nXGBoost é um algoritmo de boosting usado em tarefas supervisionadas de classificação e regressão, não para gerar novos dados. Uma rede neural residual (ResNet) é uma arquitetura usada principalmente para reconhecimento e classificação de imagens. WaveNet é um modelo generativo especializado em sintetizar áudio, como fala, e não em gerar dados sintéticos de qualquer tipo a partir de um conjunto arbitrário.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q063": {
+    "stem": "Em inteligência artificial (artificial intelligence, AI) e processamento de linguagem natural (natural language processing, NLP), como se chamam as representações numéricas de objetos e conceitos do mundo real que ajudam modelos a compreender texto?",
+    "options": {
+      "A": "Tokens (unidades de texto)",
+      "B": "Parâmetros",
+      "C": "Embeddings (representações vetoriais)",
+      "D": "Modelos"
+    },
+    "explanation": "Embeddings são representações vetoriais numéricas de objetos e conceitos, como palavras e frases. No espaço vetorial, itens semelhantes ficam próximos uns dos outros, o que ajuda modelos de IA e de processamento de linguagem natural (NLP) a capturar relações e significado e a processar texto.\nTokens são unidades em que o texto é dividido antes do processamento; cada token pode corresponder a uma palavra inteira, a parte de uma palavra ou a um sinal de pontuação. Eles não são, por si só, representações vetoriais de objetos ou conceitos: essa é a função dos embeddings. Parâmetros são valores aprendidos pelo modelo durante o treinamento, e modelos são os sistemas treinados.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q074": {
+    "stem": "Um analista de varejo quer gerar automaticamente gráficos das vendas dos principais produtos por loja no último ano. Qual solução da AWS atende a essa necessidade?",
+    "options": {
+      "A": "Amazon Q Developer",
+      "B": "Amazon Q in Amazon QuickSight",
+      "C": "Amazon Q in AWS Chatbot",
+      "D": "Amazon Q in Amazon EC2"
+    },
+    "explanation": "O Amazon Q in Amazon QuickSight permite que usuários façam perguntas em linguagem natural e gerem gráficos e visualizações automaticamente, como gráficos das vendas dos principais produtos por loja.\nNota de nomenclatura: a questão conserva o termo usado na fonte para reconhecimento do conteúdo do exame. A AWS depois expandiu e renomeou o Amazon QuickSight como Amazon Quick; os recursos de inteligência de negócios e visualização agora fazem parte do Amazon Quick Sight dentro do Quick. Consulte a documentação atual da AWS para conhecer os nomes e recursos vigentes.\nO Amazon Q Developer auxilia em tarefas de desenvolvimento de software. O Amazon Q in AWS Chatbot ajuda a operar recursos da AWS por meio de canais de chat. O Amazon Q in Amazon EC2 fornece orientação sobre o EC2. Essas opções não geram visualizações de dados de negócio.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q077": {
+    "stem": "Um profissional de IA (AI practitioner) usa um grande modelo de linguagem (large language model, LLM) para escrever textos de marketing. A resposta parece plausível e baseada em fatos, mas está incorreta. Qual problema o modelo está apresentando?",
+    "options": {
+      "A": "Vazamento de dados (data leakage)",
+      "B": "Alucinação (hallucination)",
+      "C": "Sobreajuste (overfitting)",
+      "D": "Subajuste (underfitting)"
+    },
+    "explanation": "Uma alucinação (hallucination) ocorre quando um LLM produz conteúdo plausível, mas incorreto ou inventado, como no texto de marketing descrito.\nVazamento de dados (data leakage) é a exposição não intencional de informações. Sobreajuste (overfitting) ocorre quando o modelo se ajusta excessivamente aos dados de treinamento e tem bom desempenho neles, mas generaliza mal para dados novos. Subajuste (underfitting) ocorre quando o modelo não aprende padrões suficientes e tem desempenho ruim até nos dados de treinamento. Esses conceitos não descrevem a geração de afirmações plausíveis, porém falsas.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q080": {
+    "stem": "Uma agência de viagens recebe muitas perguntas sobre reservas todos os dias e planeja usar Agents for Amazon Bedrock para dar conta da demanda. Qual é um dos principais benefícios desse recurso?",
+    "options": {
+      "A": "Gerar modelos de base (foundation models, FMs) personalizados para prever as necessidades dos clientes",
+      "B": "Escolher um modelo de base (foundation model, FM) com base em critérios e métricas predefinidos",
+      "C": "Automatizar tarefas repetitivas e orquestrar fluxos de trabalho complexos com várias etapas (workflow orchestration)",
+      "D": "Chamar vários modelos de base (foundation models, FMs) ao mesmo tempo e combinar os resultados"
+    },
+    "explanation": "O recurso Agents for Amazon Bedrock automatiza tarefas ao orquestrar interações entre um modelo de base, fontes de dados, aplicativos e conversas; quando configurado, o agente também pode chamar APIs e consultar bases de conhecimento. Isso pode reduzir a coordenação manual em fluxos de trabalho com várias etapas, mas não garante maior capacidade de atendimento nem respostas mais rápidas.\nA AWS agora chama esse serviço de Amazon Bedrock Agents Classic e não o disponibiliza mais para novos clientes; para projetos novos, indica o Amazon Bedrock AgentCore, que oferece recursos semelhantes. Para a prova, o conceito central é a automação de tarefas repetitivas e a orquestração de fluxos de trabalho (workflow orchestration) com várias etapas. Os agentes não criam modelos de base personalizados nem escolhem um FM com base em métricas predefinidas; combinar os resultados de vários FMs também não é seu benefício característico.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q005": {
+    "stem": "Uma agência de viagens usa um grande modelo de linguagem (large language model, LLM) pré-treinado como base de seu assistente de reservas. A empresa precisa que as respostas sejam breves e estejam em um idioma específico. Qual abordagem melhor direciona as respostas do modelo?",
+    "options": {
+      "A": "Escolha um LLM de tamanho diferente",
+      "B": "Aumente o parâmetro temperature (temperatura)",
+      "C": "Aprimore o prompt",
+      "D": "Aumente o valor do parâmetro Top K (top-k)"
+    },
+    "explanation": "Aprimorar o prompt permite especificar diretamente o nível de concisão e o idioma desejados, orientando o modelo a responder de acordo com essas expectativas.\nEscolher um modelo de outro tamanho altera a capacidade e o custo, mas não determina o idioma nem a concisão da resposta. Aumentar o parâmetro temperature (temperatura) torna as respostas mais aleatórias e menos previsíveis. Aumentar o valor de Top K (top-k) amplia o conjunto de tokens que podem ser selecionados, mas também não controla o idioma nem o tamanho da resposta.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q008": {
+    "stem": "Um fabricante está montando um conjunto de imagens para detectar defeitos. Para minimizar erros de rotulagem, exige que uma pessoa qualificada verifique e corrija o rótulo de cada imagem antes do treinamento. Qual abordagem atende a esse requisito?",
+    "options": {
+      "A": "Aceite os rótulos previstos por um modelo de classificação de imagens sem verificação humana",
+      "B": "Peça a anotadores humanos qualificados que revisem e corrijam cada rótulo antes de aceitar o conjunto de dados",
+      "C": "Geração de imagens sintéticas com um modelo de base do Amazon Bedrock",
+      "D": "Use aprendizado ativo (active learning) para enviar imagens selecionadas a pessoas para rotulagem e aceite rótulos gerados pelo modelo para as demais"
+    },
+    "explanation": "Pedir a uma pessoa qualificada que verifique e corrija cada rótulo antes de aceitar o conjunto atende diretamente ao requisito do fabricante e pode detectar erros de rotulagem. A revisão humana não garante rótulos perfeitos: o resultado ainda depende da experiência dos anotadores e do processo de revisão.\nFluxos automatizados de aprendizado ativo (active learning) usam rótulos humanos para exemplos selecionados e podem aceitar rótulos gerados pelo modelo para outros exemplos quando a confiança é alta. Isso pode reduzir o esforço, mas não atende à exigência de que uma pessoa verifique cada imagem. Aceitar apenas previsões do modelo não oferece verificação humana. Imagens sintéticas geradas por um modelo de base do Amazon Bedrock podem complementar os dados de treinamento, mas não validam os rótulos das imagens reais de defeitos do fabricante.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q019": {
+    "stem": "Uma empresa selecionou para sua ferramenta de busca um modelo de base (foundation model, FM) de texto para texto do Amazon Bedrock compatível com ajuste fino supervisionado (supervised fine-tuning). Para um conjunto de dados de ajuste fino não conversacional, qual formato de registro de treinamento é adequado?",
+    "options": {
+      "A": "Compre Provisioned Throughput (throughput provisionado) para o Amazon Bedrock",
+      "B": "Forneça um conjunto de dados JSONL em que cada registro contenha um campo de prompt e um campo de completion (saída esperada)",
+      "C": "Prepare o conjunto de dados como um arquivo .txt com várias linhas em formato CSV (comma-separated values, valores separados por vírgula)",
+      "D": "Treine o modelo em revistas científicas (journals) e livros didáticos"
+    },
+    "explanation": "Para o modelo de texto para texto compatível e a tarefa de ajuste fino supervisionado não conversacional descritos, cada registro JSONL associa um prompt de entrada à completion (saída esperada). O formato depende do modelo e do método de personalização selecionados; ajuste fino conversacional usa outro formato, portanto consulte os requisitos específicos do trabalho de personalização.\nProvisioned Throughput (throughput provisionado) é uma opção de capacidade e preço para inferência, não um método de ajuste fino. Um arquivo .txt com várias linhas em formato CSV (comma-separated values, valores separados por vírgula) não corresponde ao formato JSONL exigido neste cenário. Revistas científicas (journals) e livros didáticos, por si só, são conteúdo não estruturado e não fornecem os exemplos rotulados necessários para essa tarefa.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q021": {
+    "stem": "Uma equipe de engenharia deseja usar o Amazon OpenSearch Service como base de um aplicativo de pesquisa vetorial. Qual capacidade torna isso possível?",
+    "options": {
+      "A": "Pesquisa de texto completo por palavras-chave com o algoritmo Okapi BM25",
+      "B": "Indexação e consultas geoespaciais",
+      "C": "Busca k-NN (k-nearest neighbors, k vizinhos mais próximos) em vetores de alta dimensão",
+      "D": "Replicação entre clusters para recuperação de desastres"
+    },
+    "explanation": "A busca k-NN (k-nearest neighbors, k vizinhos mais próximos) permite que o Amazon OpenSearch Service indexe embeddings (representações vetoriais) e retorne os vetores mais semelhantes a uma consulta — o princípio de uma busca vetorial, como a busca semântica.\nA pesquisa de texto completo com o algoritmo Okapi BM25 corresponde palavras-chave, não vetores semânticos. A indexação geoespacial trata de dados de localização, e a replicação entre clusters ajuda na disponibilidade e na recuperação de desastres. Nenhum desses recursos faz busca por similaridade vetorial.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q024": {
+    "stem": "Uma empresa está criando um chatbot de autoatendimento com um modelo de base (foundation model, FM). As respostas precisam seguir o tom de voz da marca. Qual solução atende a esse requisito?",
+    "options": {
+      "A": "Teste e aprimore o prompt até que o modelo de base produza respostas no estilo desejado",
+      "B": "Defina um limite baixo para o número de tokens que o FM pode produzir",
+      "C": "Use inferência em lote para gerar respostas detalhadas",
+      "D": "Defina um valor mais alto para temperature (temperatura)"
+    },
+    "explanation": "Testar e aprimorar o prompt orienta o modelo de base (foundation model, FM) a produzir respostas compatíveis com o tom da marca. As instruções e os exemplos incluídos no prompt ajudam a moldar o estilo da resposta.\nLimitar os tokens de saída apenas encurta as respostas. A inferência em lote altera como as solicitações são processadas, não o tom. Aumentar o parâmetro temperature (temperatura) eleva a aleatoriedade e pode tornar o estilo menos consistente.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q025": {
+    "stem": "Uma empresa quer usar um grande modelo de linguagem (large language model, LLM) no Amazon Bedrock para classificar trechos de texto como positivos ou negativos. Qual estratégia de engenharia de prompts (prompt engineering) atende a esse requisito?",
+    "options": {
+      "A": "Adicione ao prompt uma explicação detalhada da análise de sentimento e de como funcionam os LLMs",
+      "B": "Forneça o novo trecho com uma instrução direta de classificação, mas sem exemplos (zero-shot)",
+      "C": "Inclua no prompt alguns trechos de exemplo rotulados como positivos ou negativos (few-shot prompting)",
+      "D": "Inclua o novo trecho junto com exemplos de tarefas não relacionadas, como resumir ou traduzir"
+    },
+    "explanation": "Incluir alguns trechos de exemplo rotulados como positivos ou negativos é uma estratégia de few-shot prompting: ela mostra ao modelo o padrão de classificação esperado e pode melhorar a acurácia ao classificar um novo trecho.\nUma explicação geral sobre análise de sentimento ou LLMs apresenta a teoria, mas não exemplos rotulados para orientar a resposta. Fornecer o trecho com uma instrução direta, mas sem exemplos, é uma abordagem zero-shot: o modelo recebe a tarefa, porém não vê exemplos de como classificar. Exemplos de tarefas não relacionadas, como resumo ou tradução, demonstram um padrão irrelevante para classificar sentimento.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q029": {
+    "stem": "Uma startup está criando um template de prompt para um agente virtual baseado em um grande modelo de linguagem (large language model, LLM). Qual instrução no prompt do sistema é mais diretamente relevante para desencorajar tentativas de induzir ações inseguras ou revelar instruções ocultas?",
+    "options": {
+      "A": "Aumente o parâmetro temperature (temperatura) para que as respostas variem mais",
+      "B": "Aumente o valor de top-p para ampliar a amostragem de tokens",
+      "C": "Inclua instruções de sistema (system instructions) em um template de prompt (prompt template) para orientar o modelo a reconhecer e recusar tentativas de manipulação",
+      "D": "Reduza o comprimento máximo de saída em cada solicitação"
+    },
+    "explanation": "Entre as alternativas, incluir instruções no prompt do sistema (system prompt), por meio de um template de prompt, é a estratégia de engenharia de prompts que mais diretamente orienta o modelo a reconhecer e recusar tentativas de manipulação, como prompt injection (injeção de prompt).\nIsso não garante que o modelo resistirá a esses ataques nem mantém as instruções internas em segredo. Em uma aplicação real, o prompt não deve ser a única proteção: combine-o com salvaguardas como validação de entrada e detecção de ataques com o Amazon Bedrock Guardrails. Aumentar o parâmetro temperature (temperatura) ou o top-p altera a aleatoriedade da amostragem; reduzir o limite de saída apenas encurta as respostas.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q038": {
+    "stem": "Uma empresa de logística usa um modelo Amazon Titan no Amazon Bedrock e quer que as respostas considerem as informações de seus documentos internos de remessa. Qual solução adiciona esse contexto privado?",
+    "options": {
+      "A": "Faça ajuste fino (fine-tuning) do modelo de base nos documentos internos",
+      "B": "Use Amazon Bedrock Knowledge Bases (base de conhecimento do Amazon Bedrock) para indexar os documentos internos",
+      "C": "Abaixe o valor do parâmetro temperature (temperatura)",
+      "D": "Mude para um modelo de base (foundation model, FM) maior"
+    },
+    "explanation": "O recurso Amazon Bedrock Knowledge Bases (base de conhecimento do Amazon Bedrock) indexa os documentos internos e recupera trechos relevantes para cada consulta, usando geração aumentada por recuperação (retrieval-augmented generation, RAG). Assim, o Amazon Titan pode responder com base nos dados privados da empresa sem ser treinado nesses documentos.\nO ajuste fino pode adaptar o comportamento do modelo, mas não é a forma mais direta de fornecer contexto atualizado dos documentos. Reduzir o parâmetro temperature (temperatura) diminui a aleatoriedade; trocar por um modelo maior aumenta a capacidade, mas não dá acesso aos dados privados.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q041": {
+    "stem": "Uma equipe de aprendizado de máquina (machine learning, ML) está treinando um modelo de base (foundation model, FM). A acurácia (accuracy) nos dados de treinamento e de validação está abaixo do limite definido, e os diagnósticos indicam subajuste (underfitting). Que alteração pode ajudar a melhorar o ajuste do modelo?",
+    "options": {
+      "A": "Diminuir o número de épocas (epochs)",
+      "B": "Diminuir o tamanho do lote (batch size)",
+      "C": "Aumentar o número de épocas (epochs)",
+      "D": "Aumentar o parâmetro temperature (temperatura)"
+    },
+    "explanation": "Quando os diagnósticos indicam subajuste (underfitting), aumentar o número de épocas (epochs) pode dar ao modelo mais oportunidades de aprender padrões dos dados de treinamento. A equipe deve acompanhar o desempenho nos dados de validação (validation data): se a acurácia no treinamento continuar subindo, mas a de validação começar a cair, o modelo pode estar sobreajustado (overfitting), e aumentar as épocas não será a medida adequada.\nDiminuir o número de épocas reduz as passagens de treinamento. Diminuir o tamanho do lote (batch size) altera a dinâmica do treinamento e o uso de memória, mas não é o ajuste direto indicado pelo subajuste neste caso. O parâmetro temperature (temperatura) controla a aleatoriedade da saída durante a inferência; não altera a acurácia do treinamento.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q042": {
+    "stem": "Um centro de atendimento implementa um chatbot baseado em um grande modelo de linguagem (large language model, LLM) para reduzir o número de etapas que os agentes precisam realizar ao responder às dúvidas dos clientes. Qual indicador de negócio ajuda melhor a avaliar se o chatbot está agilizando o atendimento?",
+    "options": {
+      "A": "Responsabilidade social corporativa",
+      "B": "Conformidade regulatória",
+      "C": "Duração média das chamadas (average call duration)",
+      "D": "Taxa de engajamento do site"
+    },
+    "explanation": "A duração média das chamadas (average call duration) é um indicador operacional que pode mostrar se os atendimentos estão ficando mais rápidos, em linha com a redução de etapas pretendida.\nResponsabilidade social corporativa e conformidade regulatória não medem a eficiência do atendimento. A taxa de engajamento do site mede o comportamento dos visitantes on-line, não a duração das chamadas no centro de atendimento.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q046": {
+    "stem": "Um fabricante de eletrodomésticos quer oferecer uma interface de conversa que responda a perguntas sobre vários manuais de produtos em PDF usando grandes modelos de linguagem (large language models, LLMs) no Amazon Bedrock. A equipe quer evitar enviar todos os manuais em cada consulta e não precisa alterar o comportamento do modelo. Qual abordagem é mais adequada?",
+    "options": {
+      "A": "Adicione todos os manuais a cada prompt como contexto",
+      "B": "Use Amazon Bedrock Knowledge Bases (bases de conhecimento do Amazon Bedrock) para indexar os manuais e recuperar apenas trechos relevantes em cada consulta",
+      "C": "Faça o ajuste fino (fine-tuning) do modelo com os manuais e disponibilize a versão ajustada",
+      "D": "Continue o pré-treinamento do modelo de base com o conteúdo dos manuais"
+    },
+    "explanation": "O recurso Amazon Bedrock Knowledge Bases (base de conhecimento do Amazon Bedrock) recupera trechos relevantes para cada pergunta. Essa geração aumentada por recuperação (retrieval-augmented generation, RAG) evita incluir todos os manuais em cada prompt ou treinar o modelo. Isso reduz o contexto enviado ao modelo, mas o custo total ainda depende de fatores como volume de uso, ingestão, armazenamento e serviços escolhidos.\nIncluir todos os manuais em cada prompt pode aumentar o consumo de tokens na inferência. O ajuste fino altera o comportamento do modelo e exige trabalho de treinamento; continuar o pré-treinamento é desnecessário quando o requisito é recuperar informações de documentos para responder a perguntas.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q048": {
+    "stem": "Uma marca de cosméticos deseja usar um modelo pré-treinado de IA generativa (generative AI) para escrever textos de campanha coerentes com o tom de voz e as mensagens da marca. O que a equipe deve fazer?",
+    "options": {
+      "A": "Adicione mais camadas à arquitetura do modelo para aumentar sua complexidade",
+      "B": "Crie prompts claros e bem estruturados, com instruções e contexto, aplicando engenharia de prompts (prompt engineering)",
+      "C": "Ajuste a arquitetura e os hiperparâmetros do modelo para melhorar seu desempenho geral",
+      "D": "Colete um conjunto de dados grande e diversificado e pré-treine um novo modelo generativo do zero"
+    },
+    "explanation": "A engenharia de prompts (prompt engineering), com instruções claras e contexto, orienta o modelo pré-treinado a gerar conteúdo alinhado ao tom de voz da marca, sem modificar o modelo em si.\nAdicionar camadas ou ajustar a arquitetura e os hiperparâmetros significa reengenharia ou retreinamento do modelo, o que é desnecessário e caro aqui. O pré-treinamento de um novo modelo do zero exige ainda mais recursos e não é necessário para obter resultados alinhados à marca.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q051": {
+    "stem": "Uma consultoria deve escolher um modelo Amazon Bedrock para uso interno, e seus analistas se preocupam com o estilo de redação das respostas. Como a empresa deve escolher o modelo?",
+    "options": {
+      "A": "Avalie os modelos com conjuntos de dados de prompts integrados",
+      "B": "Escolha o modelo com base em rankings públicos de modelos",
+      "C": "Avalie os modelos com avaliadores humanos e conjuntos de prompts personalizados (custom prompt datasets)",
+      "D": "Compare os modelos usando a métrica InvocationLatency do Amazon CloudWatch"
+    },
+    "explanation": "Um grupo de avaliadores humanos pode comparar os modelos usando conjuntos de prompts personalizados (custom prompt datasets) e identificar preferências subjetivas de estilo que métricas automatizadas talvez não captem. Isso ajuda a escolher o modelo cujas respostas combinam melhor com as preferências dos funcionários.\nConjuntos de prompts integrados e rankings públicos medem desempenho geral, não as preferências específicas de estilo da empresa. A métrica InvocationLatency do Amazon CloudWatch mede a rapidez das respostas, não o estilo de escrita.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q064": {
+    "stem": "Um chatbot de uma empresa de biotecnologia responde a perguntas sobre artigos técnicos e densos de pesquisa clínica. Ajustes no prompt não resolveram a dificuldade do modelo com a terminologia especializada. A empresa quer adaptar os parâmetros do modelo usando um conjunto de textos especializados, selecionados para treinamento, em vez de recuperar trechos relevantes a cada pergunta. Qual estratégia atende melhor a esse requisito?",
+    "options": {
+      "A": "Inclua no prompt alguns pares de perguntas e respostas como exemplos (few-shot prompting)",
+      "B": "Aplique ajuste fino com adaptação de domínio (domain-adaptation fine-tuning) usando o conjunto de textos especializados",
+      "C": "Adicione uma etapa de geração aumentada por recuperação (retrieval-augmented generation, RAG) baseada nos artigos",
+      "D": "Abaixe temperature (temperatura) para tornar as respostas mais focadas"
+    },
+    "explanation": "O ajuste fino com adaptação de domínio (domain-adaptation fine-tuning) treina os parâmetros do modelo com esse conjunto de textos especializados. Como a empresa quer adaptar o próprio modelo, em vez de recuperar trechos a cada consulta, essa é a estratégia mais adequada.\nA geração aumentada por recuperação (retrieval-augmented generation, RAG) recupera passagens relevantes e as adiciona como contexto para cada pergunta, sem retreinar o modelo. Ela pode ajudar a responder com base em fatos e termos dos documentos, mas não atende ao requisito explícito de adaptar os parâmetros. O few-shot prompting fornece exemplos sem atualizar os parâmetros do modelo; reduzir temperature (temperatura) altera a variabilidade das respostas, mas não ensina a terminologia do domínio.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q065": {
+    "stem": "Um aplicativo de notícias executa análise de sentimento (sentiment analysis) com um grande modelo de linguagem (large language model, LLM) no Amazon Bedrock e quer que a mesma entrada produza resultados mais estáveis. Qual parâmetro de inferência deve ser alterado?",
+    "options": {
+      "A": "Aumente o parâmetro temperature (temperatura)",
+      "B": "Aumente o limite máximo de geração",
+      "C": "Diminua o parâmetro temperature (temperatura)",
+      "D": "Reduza o número máximo de tokens de saída"
+    },
+    "explanation": "Diminuir o parâmetro de inferência temperature (temperatura) reduz a aleatoriedade na seleção de tokens e tende a tornar as respostas mais determinísticas e consistentes para uma mesma entrada.\nAumentar o parâmetro temperature (temperatura) eleva a aleatoriedade e a variabilidade. Alterar o limite máximo de geração ou reduzir o número de tokens de saída afeta o tamanho da resposta, não sua consistência.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q069": {
+    "stem": "Uma empresa de educação online oferece um assistente de perguntas e respostas e quer adaptar o estilo das respostas à faixa etária de cada aluno, informação que o aplicativo já envia ao modelo. Qual abordagem exige MENOS esforço?",
+    "options": {
+      "A": "Treine um modelo separado com ajuste fino (fine-tuning) para cada faixa etária",
+      "B": "Crie um pipeline de geração aumentada por recuperação (retrieval-augmented generation, RAG) com conteúdo específico para cada faixa etária",
+      "C": "Pós-processe cada resposta com um segundo modelo para ajustar o tom",
+      "D": "Inclua no prompt instruções sobre o papel do assistente e o público-alvo, usando a faixa etária já informada pelo aplicativo"
+    },
+    "explanation": "A engenharia de prompts (prompt engineering), ao incluir instruções sobre o papel do assistente e o público-alvo, permite orientar o estilo para a faixa etária informada, com pouco esforço adicional.\nTreinar um modelo separado por faixa etária, criar um pipeline de RAG com conteúdo específico e usar um segundo modelo para reescrever o tom exigem mais dados, infraestrutura ou processamento.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q070": {
+    "stem": "Uma equipe precisa avaliar a acurácia (accuracy) do seu modelo de base (foundation model, FM) de classificação de imagens. Qual estratégia deve usar?",
+    "options": {
+      "A": "Conte o número de camadas na rede neural do modelo",
+      "B": "Calcule o custo total dos recursos que o modelo usa",
+      "C": "Verifique a fidelidade das cores das imagens processadas pelo modelo",
+      "D": "Meça a acurácia (accuracy) do modelo em um conjunto de dados de referência (benchmark dataset) predefinido"
+    },
+    "explanation": "Medir a acurácia do modelo em um conjunto de dados de referência (benchmark dataset) predefinido permite comparar suas previsões com os rótulos corretos e avaliar a proporção de classificações corretas.\nA quantidade de camadas descreve a arquitetura, não o desempenho da classificação. O custo dos recursos mede despesas. A fidelidade das cores das imagens não indica se o modelo classificou os objetos corretamente.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q001": {
+    "stem": "Uma empresa de logística usa modelos de aprendizado de máquina (machine learning, ML) para prever a demanda a cada trimestre. Um analista prepara um relatório para ajudar as partes interessadas a entender como os modelos treinados chegam às previsões. O que deve incluir para atender às necessidades de transparência (transparency) e explicabilidade (explainability)?",
+    "options": {
+      "A": "Uma amostra dos dados de treinamento",
+      "B": "Tabelas de convergência de modelo",
+      "C": "Gráficos de dependência parcial (partial dependence plots, PDPs)",
+      "D": "Código-fonte usado para treinar o modelo"
+    },
+    "explanation": "Os gráficos de dependência parcial (partial dependence plots, PDPs) mostram como um ou mais atributos de entrada (features) se relacionam com a previsão do modelo. Assim, ajudam a explicar a influência desses atributos e tornam mais transparente como os modelos treinados chegam às previsões.\nO código-fonte e uma amostra dos dados de treinamento revelam detalhes da implementação e das entradas, mas não explicam como cada atributo influencia as previsões. Tabelas de convergência descrevem o progresso do treinamento, não o comportamento do modelo concluído, portanto não atendem ao requisito de explicabilidade.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q003": {
+    "stem": "Um laboratório de pesquisa precisa classificar amostras genéticas em 20 categorias com base em suas características. A equipe precisa de um algoritmo cuja lógica de decisão possa ser documentada com clareza, mostrando como cada saída é produzida. Qual algoritmo atende a essa necessidade?",
+    "options": {
+      "A": "Regressão logística (logistic regression)",
+      "B": "Árvores de decisão (decision trees)",
+      "C": "Redes neurais (neural networks)",
+      "D": "Regressão linear (linear regression)"
+    },
+    "explanation": "Árvores de decisão tornam explícita a lógica interna por meio de regras de divisão legíveis. Isso permite documentar como o modelo parte das características de entrada para chegar a uma das 20 categorias. Essa interpretabilidade (interpretability) atende ao requisito.\nRedes neurais costumam ter uma lógica interna pouco transparente, o que dificulta documentar seu funcionamento. Regressão linear prevê valores contínuos, não categorias discretas. Regressão logística pode ser interpretada por seus coeficientes, mas não oferece caminhos de decisão tão fáceis de documentar em um problema com 20 classes quanto uma árvore de decisão.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q037": {
+    "stem": "Uma equipe treina um modelo que gera imagens de pessoas em diferentes profissões, mas dados desbalanceados distorcem alguns atributos e introduzem viés (bias). Qual técnica pode ajudar a resolver o problema?",
+    "options": {
+      "A": "Monitore a distribuição de classes após a implantação",
+      "B": "Use aumento de dados (data augmentation) nas classes pouco representadas (underrepresented classes) para equilibrar a amostra",
+      "C": "Treine por mais épocas (epochs) com base nos dados desequilibrados existentes",
+      "D": "Aplique uma filtragem de saída mais forte às imagens geradas"
+    },
+    "explanation": "O aumento de dados (data augmentation) cria exemplos adicionais para classes pouco representadas e pode reduzir o desequilíbrio da amostra — uma possível fonte de viés. Isso, por si só, não garante resultados equitativos: outras fontes de viés também precisam ser avaliadas.\nO monitoramento pode detectar o desequilíbrio, mas não o corrige. Treinar por mais épocas com os mesmos dados desbalanceados pode reforçar o viés, e filtrar as saídas não corrige o conjunto de dados usado no treinamento.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q039": {
+    "stem": "Um banco está adaptando um modelo de base (foundation model, FM) para apoiar decisões de crédito. Os órgãos reguladores exigem transparência (transparency) e explicabilidade (explainability) do modelo. Qual ferramenta da AWS pode apoiar esses requisitos?",
+    "options": {
+      "A": "Configure controles de segurança e conformidade com o Amazon Inspector",
+      "B": "Proteja e criptografe os dados de treinamento com o Amazon Macie",
+      "C": "Gere métricas, relatórios e exemplos que expliquem as decisões do modelo com o Amazon SageMaker Clarify",
+      "D": "Colete mais dados e adicione rótulos personalizados com o Amazon Rekognition"
+    },
+    "explanation": "O Amazon SageMaker Clarify pode apoiar a transparência (transparency) e a explicabilidade (explainability) ao produzir métricas, relatórios e exemplos que ajudam as equipes a entender o comportamento do modelo. Esses materiais podem apoiar a documentação regulatória, mas não garantem conformidade por si só. O Amazon SageMaker Clarify não está mais disponível para novos clientes; quem já usa o serviço pode continuar utilizando-o. Ainda assim, o guia atual do exame AIF-C01 o cita como exemplo de ferramenta para modelos transparentes e explicáveis. Portanto, reconheça o nome como vocabulário do exame, não como recomendação de disponibilidade.\nO Amazon Inspector verifica vulnerabilidades de software. O Amazon Macie ajuda a descobrir e proteger dados confidenciais, mas não explica o comportamento do modelo nem criptografa os dados de treinamento como sugere a alternativa. Coletar mais dados e adicionar rótulos com o Amazon Rekognition trata da rotulagem de imagens, não da explicabilidade do modelo.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q047": {
+    "stem": "Uma plataforma de mídia pretende usar um grande modelo de linguagem (large language model, LLM) para moderar conteúdo e quer avaliar as respostas quanto a viés (bias) e equidade (fairness), especialmente para detectar tratamento injusto de grupos específicos. Qual fonte de dados permite fazer essa avaliação com o menor esforço administrativo?",
+    "options": {
+      "A": "Registros de moderação",
+      "B": "Conteúdo gerado pelo usuário",
+      "C": "Conjuntos de dados de referência (benchmark datasets)",
+      "D": "Diretrizes de moderação de conteúdo interno"
+    },
+    "explanation": "Conjuntos de dados de referência (benchmark datasets) são coleções padronizadas, selecionadas para avaliar modelos quanto a viés (bias) e equidade (fairness). Eles permitem comparar os resultados de forma consistente, com pouco esforço administrativo em comparação com criar e rotular uma coleção própria. Para que a avaliação seja útil, porém, o conjunto precisa representar os grupos e situações relevantes para o público da plataforma, e as métricas devem corresponder ao risco analisado. Um conjunto de referência, por si só, não comprova que o modelo é justo em todos os contextos.\nConteúdo gerado por usuários e registros de moderação exigiriam rotulagem e revisão manual e não oferecem uma referência consistente para avaliar equidade. Diretrizes internas de moderação são documentos de política, não conjuntos de dados para medir viés nas saídas.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q049": {
+    "stem": "Um credor está construindo uma solução de IA generativa (generative AI) que oferece descontos a novos solicitantes de crédito com base em regras de negócio. Para avaliar riscos de viés (bias) que possam prejudicar clientes e embasar decisões responsáveis, quais são as duas ações que a empresa deve tomar?",
+    "options": {
+      "A": "Verifique os dados em busca de desequilíbrios ou disparidades entre grupos",
+      "B": "Execute o modelo com a maior frequência possível",
+      "C": "Avalie o comportamento do modelo para oferecer transparência (transparency) às partes interessadas",
+      "D": "Use a métrica ROUGE para medir a qualidade do texto gerado",
+      "E": "Mantenha a latência de inferência dentro dos limites aceitos"
+    },
+    "explanation": "Verificar desequilíbrios ou disparidades nos dados ajuda a identificar problemas de representatividade que podem contribuir para o viés. Avaliar o comportamento do modelo permite examinar os resultados e oferecer transparência (transparency) às partes interessadas. Transparência, por si só, não reduz o viés; os resultados da avaliação devem orientar eventuais correções.\nExecutar o modelo com frequência e manter a latência dentro de limites são preocupações operacionais, não medidas contra viés. A métrica ROUGE compara texto gerado com texto de referência, por exemplo, na avaliação de resumos; ela não detecta viés.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q052": {
+    "stem": "Um aluno entrega redações com texto copiado de uma ferramenta de IA generativa (generative AI), sem dar crédito à fonte. Que desafio de IA responsável esse caso ilustra?",
+    "options": {
+      "A": "Toxicidade",
+      "B": "Alucinações (hallucinations)",
+      "C": "Privacidade",
+      "D": "Plágio (plagiarism)"
+    },
+    "explanation": "Apresentar conteúdo gerado por IA como trabalho próprio, sem dar crédito à fonte, caracteriza plágio (plagiarism) e levanta questões de IA responsável e propriedade intelectual.\nToxicidade diz respeito a conteúdo nocivo ou ofensivo. Alucinações (hallucinations) são informações incorretas ou inventadas que podem parecer plausíveis. Privacidade envolve o tratamento de dados pessoais. Nenhum desses conceitos descreve a cópia de texto gerado sem dar crédito à fonte.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q053": {
+    "stem": "Uma empresa farmacêutica vai treinar seu próprio grande modelo de linguagem (large language model, LLM) com dados privados e quer usar um acelerador com eficiência energética, projetado para treinamento de IA generativa (generative AI). Qual família de instâncias do Amazon EC2 é projetada especificamente (purpose-built) para treinamento de alto desempenho de modelos de IA generativa?",
+    "options": {
+      "A": "Instâncias da família P do Amazon EC2",
+      "B": "Instâncias da família Trn do Amazon EC2",
+      "C": "Instâncias da família G do Amazon EC2",
+      "D": "Instâncias da família C do Amazon EC2"
+    },
+    "explanation": "A família Trn usa o AWS Trainium e foi projetada especificamente para treinamento de alto desempenho de modelos de IA generativa, com eficiência energética como um dos objetivos de projeto.\nIsso identifica um hardware projetado para a carga de trabalho descrita, mas não prova que Trn sempre tenha a menor pegada de carbono. O impacto ambiental real depende de fatores como eficiência na carga específica, utilização, duração do treinamento e matriz energética da Região. As instâncias C do Amazon EC2 são otimizadas para computação (compute optimized), enquanto as famílias G e P usam GPUs; não é possível classificar as emissões apenas pelo nome da família.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q054": {
+    "stem": "Uma empresa desenvolve um aplicativo que cria histórias infantis com Amazon Bedrock e precisa manter o conteúdo apropriado para crianças. Qual recurso atende a esse requisito?",
+    "options": {
+      "A": "Agents for Amazon Bedrock (agentes do Amazon Bedrock)",
+      "B": "Amazon Bedrock Guardrails",
+      "C": "Amazon Bedrock Prompt Management",
+      "D": "Amazon Bedrock playgrounds"
+    },
+    "explanation": "O recurso Amazon Bedrock Guardrails aplica filtros de conteúdo e restrições de tópicos às respostas do modelo, ajudando a manter as histórias apropriadas para crianças.\nO recurso Agents for Amazon Bedrock orquestra tarefas. O Amazon Bedrock Prompt Management ajuda a criar e gerenciar prompts, e os playgrounds servem para experimentar com modelos. Esses recursos não aplicam os controles de segurança de conteúdo oferecidos pelo Guardrails.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q057": {
+    "stem": "Uma loja instalou câmeras e usa um modelo de aprendizado de máquina (machine learning, ML) para analisar as imagens em busca de possíveis furtos. Uma auditoria constatou que a amostra de treinamento contém muito menos exemplos de um grupo étnico do que dos demais, e o modelo sinaliza pessoas desse grupo com muito mais frequência. Que tipo de viés essa sub-representação nos dados de treinamento caracteriza?",
+    "options": {
+      "A": "Viés de medição (measurement bias)",
+      "B": "Viés de amostragem (sampling bias)",
+      "C": "Viés de confirmação (confirmation bias)",
+      "D": "Viés do observador (observer bias)"
+    },
+    "explanation": "A auditoria identifica viés de amostragem (sampling bias): um grupo étnico está sub-representado na amostra de treinamento, que não representa adequadamente a população. Essa falta de representação pode contribuir para diferenças no comportamento do modelo, inclusive para que ele sinalize mais pessoas desse grupo.\nO viés de medição (measurement bias) decorre de erros sistemáticos na coleta ou no registro dos dados. Viés de confirmação (confirmation bias) e viés do observador (observer bias) se relacionam à forma como pessoas interpretam ou rotulam resultados. Uma diferença nas respostas do modelo, sozinha, não identificaria a causa; neste item, a auditoria fornece a evidência específica de sub-representação.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q009": {
+    "stem": "Uma startup executa um chatbot baseado em um modelo de base (foundation model, FM) do Amazon Bedrock. A função de serviço do Amazon Bedrock já tem permissão para ler objetos em um bucket do Amazon S3, mas as leituras falham em objetos protegidos por criptografia do lado do servidor com chaves do AWS Key Management Service (AWS KMS) (server-side encryption with AWS KMS keys, SSE-KMS). Qual permissão adicional resolverá o problema?",
+    "options": {
+      "A": "Use engenharia de prompts (prompt engineering) para dizer ao modelo onde buscar os dados no Amazon S3",
+      "B": "Remova os dados confidenciais dos arquivos no Amazon S3",
+      "C": "Conceda à função do AWS Identity and Access Management (IAM) (IAM role) que o Amazon Bedrock assume a permissão kms:Decrypt para a chave correta",
+      "D": "Atualize a política de bucket do S3 para permitir acesso público aos dados pela Internet"
+    },
+    "explanation": "Com SSE-KMS, a função de serviço (service role) do Amazon Bedrock precisa da permissão kms:Decrypt para usar a chave do AWS KMS, além das permissões de leitura no Amazon S3. Como o enunciado informa que o acesso aos objetos no S3 já está autorizado, conceder a permissão KMS que falta resolve a falha de descriptografia quando a política da chave (key policy) permite que políticas do IAM controlem o acesso. Se ela não delegar esse controle ao IAM, também precisa autorizar a função a usar a chave.\nAlterar o prompt não concede acesso a dados criptografados. Remover dados confidenciais não corrige a falta de permissão KMS e impede o uso pretendido dos dados. Tornar o bucket público é uma mudança insegura e não concede à função permissão para usar a chave SSE-KMS.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q013": {
+    "stem": "Um banco está criando um aplicativo de inteligência artificial (artificial intelligence, AI) no Amazon Bedrock. O aplicativo fica em uma nuvem privada virtual (virtual private cloud, VPC) que, para atender aos requisitos regulatórios, não pode ter acesso à internet. Qual serviço ou recurso da AWS atende a esses requisitos?",
+    "options": {
+      "A": "Internet gateway (gateway da internet)",
+      "B": "Amazon Macie",
+      "C": "AWS PrivateLink",
+      "D": "Amazon CloudFront"
+    },
+    "explanation": "Um endpoint de interface da VPC, fornecido pelo AWS PrivateLink, permite conectar o aplicativo ao Amazon Bedrock sem usar um gateway de internet nem um dispositivo de tradução de endereços de rede (Network Address Translation, NAT). Para manter a VPC isolada da internet, como pede o enunciado, ela também deve estar sem rotas para a internet pública.\nUm gateway de internet fornece justamente um caminho para a internet pública. O Amazon Macie ajuda a descobrir e proteger dados confidenciais no Amazon S3, mas não fornece conectividade privada. O Amazon CloudFront distribui conteúdo e não cria uma conexão privada entre a VPC e o Amazon Bedrock.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q026": {
+    "stem": "Uma empresa de segurança invoca modelos de base (foundation models, FMs) no Amazon Bedrock e quer permitir o uso apenas a pessoas autorizadas. Antes de restringir as funções e políticas do AWS Identity and Access Management (IAM), ela precisa detectar tentativas de acesso não autorizado aos modelos. Qual serviço da AWS deve usar?",
+    "options": {
+      "A": "AWS Trusted Advisor",
+      "B": "Amazon Inspector",
+      "C": "AWS CloudTrail",
+      "D": "AWS Audit Manager"
+    },
+    "explanation": "O AWS CloudTrail pode registrar a atividade de API no Amazon Bedrock, incluindo a identidade e o horário de uma solicitação, permitindo auditar tentativas de acesso e revisar as funções e políticas do IAM. Chamadas pelo endpoint padrão do Bedrock Runtime são registradas como eventos de gerenciamento (management events). Se o aplicativo usar o endpoint bedrock-mantle, as chamadas de inferência serão eventos de dados (data events) e precisarão ser habilitadas explicitamente no CloudTrail. O CloudTrail registra a atividade; as políticas do IAM controlam o acesso.\nO AWS Trusted Advisor fornece recomendações de práticas recomendadas sobre custo, desempenho e segurança, mas não registra tentativas de acesso individuais. O Amazon Inspector verifica cargas de trabalho em busca de vulnerabilidades de software. O AWS Audit Manager automatiza a coleta de evidências para auditorias, em vez de rastrear quem tentou acessar um serviço.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q028": {
+    "stem": "Uma empresa tem acesso aos relatórios de conformidade de um fornecedor independente de software (independent software vendor, ISV) por meio do AWS Marketplace Vendor Insights. Ela quer receber avisos por e-mail quando um novo relatório ou uma nova versão ficar disponível no AWS Artifact. Qual serviço deve configurar para receber esses avisos?",
+    "options": {
+      "A": "AWS Data Exchange",
+      "B": "AWS Trusted Advisor",
+      "C": "AWS Artifact",
+      "D": "AWS Audit Manager"
+    },
+    "explanation": "O AWS Artifact fornece acesso sob demanda a relatórios de conformidade, inclusive aos relatórios de ISVs disponíveis para clientes que receberam acesso pelo AWS Marketplace Vendor Insights. Configure as notificações do AWS Artifact para receber avisos sobre novos relatórios ou novas versões. O envio por e-mail usa o AWS User Notifications e exige hubs de notificação (notification hubs) configurados e endereços de e-mail verificados.\nO AWS Data Exchange é um mercado para conjuntos de dados de terceiros, não para relatórios de conformidade. O AWS Trusted Advisor oferece verificações de práticas recomendadas. O AWS Audit Manager automatiza a coleta de evidências para as auditorias da própria empresa, em vez de distribuir relatórios de ISV.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q030": {
+    "stem": "Uma seguradora está mapeando seus projetos na Generative AI Security Scoping Matrix (matriz de escopo de segurança de IA generativa). Em qual escopo a seguradora assume a MAIOR responsabilidade pela segurança?",
+    "options": {
+      "A": "Construir e treinar um modelo generativo de IA do zero (from scratch) usando dados próprios da empresa",
+      "B": "Fazer o ajuste fino (fine-tuning) de um modelo de base (foundation model, FM) de terceiros com dados da própria empresa",
+      "C": "Criar um aplicativo com base em um modelo de base (foundation model, FM) de terceiros",
+      "D": "Usar um aplicativo empresarial de terceiros com recursos de IA generativa integrados"
+    },
+    "explanation": "Construir e treinar um modelo do zero com dados da própria empresa é o cenário em que a empresa assume a maior parcela da responsabilidade pela segurança: ela controla os dados de treinamento e o desenvolvimento do modelo e deve proteger o ciclo de vida do modelo e o aplicativo. Isso não elimina a responsabilidade do provedor de nuvem pela segurança da infraestrutura subjacente.\nNos outros cenários — ajustar um FM de terceiros, criar um aplicativo sobre esse FM ou usar um aplicativo de fornecedor com IA generativa integrada — uma parcela maior das responsabilidades relacionadas ao modelo ou ao aplicativo fica com o provedor. Por isso, a parcela de responsabilidade da empresa é menor do que no cenário de treinamento do zero.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q034": {
+    "stem": "Como uma empresa pode usar grandes modelos de linguagem (large language models, LLMs) com segurança no Amazon Bedrock?",
+    "options": {
+      "A": "Configure funções e políticas do AWS Identity and Access Management (IAM) seguindo o princípio do menor privilégio (least privilege)",
+      "B": "Permita que o AWS Audit Manager execute trabalhos automáticos de avaliação de modelo",
+      "C": "Habilite trabalhos automáticos de avaliação de modelos do Amazon Bedrock",
+      "D": "Use o Amazon CloudWatch Logs para tornar os modelos explicáveis e monitorar viés (bias)"
+    },
+    "explanation": "Configurar funções e políticas do IAM com base no princípio do menor privilégio restringe quais usuários e aplicações podem acessar os modelos e as ações do Amazon Bedrock — uma medida fundamental para usar grandes modelos de linguagem com segurança.\nO AWS Audit Manager coleta evidências de conformidade, mas não executa avaliações de modelos. A avaliação de modelos do Amazon Bedrock mede desempenho, não protege o acesso. O Amazon CloudWatch Logs registra atividades, mas não torna modelos explicáveis nem detecta viés.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q040": {
+    "stem": "Um chatbot criado com um modelo do Amazon SageMaker JumpStart que passou por ajuste fino (fine-tuning) precisa atender aos requisitos de várias estruturas regulatórias (regulatory frameworks). Quais duas capacidades podem apoiar os controles de segurança e as evidências usados para demonstrar conformidade?",
+    "options": {
+      "A": "Otimização de custos (cost optimization)",
+      "B": "Proteção de dados (data protection)",
+      "C": "Escalabilidade automática (elastic auto scaling)",
+      "D": "Detecção de ameaças (threat detection)",
+      "E": "Menor tempo para colocar o produto no mercado (faster time to market)"
+    },
+    "explanation": "A proteção de dados (data protection) e a detecção de ameaças (threat detection) podem apoiar controles de segurança relevantes para um programa de conformidade. Essas capacidades, por si só, não comprovam a conformidade: a empresa precisa relacionar seus controles aos requisitos de cada estrutura aplicável e reunir as evidências adequadas.\nOtimização de custos, escalabilidade automática e redução do tempo para colocar o produto no mercado são benefícios operacionais ou comerciais, não controles de segurança nem evidências de conformidade por si sós.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q061": {
+    "stem": "Um profissional de IA (AI practitioner) usa um modelo de base do Amazon Bedrock para resumir conversas de suporte e quer registrar os dados enviados ao modelo e as respostas geradas para monitoramento. Qual abordagem deve adotar?",
+    "options": {
+      "A": "Defina o AWS CloudTrail como destino dos logs do modelo",
+      "B": "Configure o registro de invocações do modelo no Amazon EventBridge",
+      "C": "Ative o registro de invocações do modelo (model invocation logging) no Amazon Bedrock",
+      "D": "Defina o AWS Audit Manager como destino dos logs do modelo"
+    },
+    "explanation": "O registro de invocações do modelo (model invocation logging) do Amazon Bedrock captura os dados da solicitação e da resposta para chamadas compatíveis feitas pelo endpoint bedrock-runtime. Ele não captura chamadas feitas por outros endpoints, como bedrock-mantle. Esse registro vem desativado por padrão; antes de ativá-lo, configure como destino um bucket do Amazon S3, um grupo de logs do CloudWatch Logs ou ambos. Como esses registros podem conter informações confidenciais nos prompts e nas respostas, limite o acesso aos destinos e defina neles um período de retenção adequado.\nO AWS CloudTrail registra a atividade de API para auditoria, não o conteúdo completo dos prompts e das respostas. O Amazon EventBridge roteia eventos entre serviços; não é nele que se habilita o registro de invocações do Bedrock. O AWS Audit Manager coleta evidências para auditorias, não dados de invocação.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q066": {
+    "stem": "Uma empresa planeja criar um aplicativo com um grande modelo de linguagem (large language model, LLM) e usar o recurso Amazon Bedrock Knowledge Bases (bases de conhecimento) para consultar registros de clientes armazenados no Amazon S3. Cada equipe só pode recuperar, pelo aplicativo, os registros de seus próprios clientes. Qual arquitetura controla esse acesso?",
+    "options": {
+      "A": "Crie uma única base de conhecimento do Amazon Bedrock (Amazon Bedrock Knowledge Base) com amplo acesso ao Amazon S3 e limite as permissões da função do AWS Identity and Access Management (IAM) (IAM role) de cada equipe às pastas S3 dos clientes dela",
+      "B": "Crie uma base de conhecimento do Amazon Bedrock (Amazon Bedrock Knowledge Base) separada para cada equipe, limite a função de serviço (service role) aos registros S3 daquela equipe e permita que a identidade do aplicativo consulte apenas a base atribuída à equipe",
+      "C": "Use uma única base de conhecimento e função de serviço e exija que cada equipe informe o cliente em toda solicitação ao Amazon Bedrock",
+      "D": "Mascare dados pessoais no Amazon S3 e amplie a política do bucket para permitir que as equipes acessem os dados"
+    },
+    "explanation": "Crie uma base de conhecimento (Amazon Bedrock Knowledge Base) separada no Amazon Bedrock para cada equipe. Limite a função de serviço (service role) de cada base aos registros S3 daquela equipe e conceda à identidade do aplicativo permissão para consultar somente a base atribuída a ela. A função de serviço limita o que o Bedrock pode ler no S3; as permissões do AWS Identity and Access Management (IAM) de quem faz a chamada limitam qual base de conhecimento pode ser consultada. Os dois controles são necessários para isolar o acesso de ponta a ponta.\nEm uma base compartilhada, uma identidade com permissão para chamar as operações Retrieve pode acessar todos os registros sincronizados, mesmo que tenha permissões mais restritas para acesso direto ao S3. Pedir que a pessoa informe o cliente não é um controle de autorização, e mascarar dados pessoais não separa o acesso entre equipes.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  },
+  "aif-q078": {
+    "stem": "Um profissional de IA (AI practitioner) fez ajuste fino (fine-tuning) de um modelo personalizado no Amazon Bedrock usando um conjunto de dados com registros confidenciais e quer reduzir o risco de o modelo reproduzir esses registros ao gerar respostas. O que deve fazer?",
+    "options": {
+      "A": "Mascare os dados confidenciais nas respostas de inferência com mascaramento dinâmico de dados",
+      "B": "Criptografe os dados confidenciais nas respostas de inferência com Amazon SageMaker AI",
+      "C": "Exclua o modelo personalizado, remova os dados confidenciais do conjunto de dados de treinamento e treine novamente o modelo",
+      "D": "Criptografe os dados confidenciais no modelo personalizado com AWS Key Management Service (AWS KMS)"
+    },
+    "explanation": "Modelos ajustados podem reproduzir parte dos dados usados no ajuste fino. A AWS recomenda excluir o modelo personalizado, filtrar os registros confidenciais do conjunto de treinamento e criar um novo modelo. Assim, esses registros ficam fora do novo treinamento e o risco de reprodução diminui; isso não garante que todas as informações relacionadas tenham sido removidas de todas as fontes nem que o modelo jamais gere conteúdo relacionado.\nO mascaramento dinâmico e a criptografia das respostas atuam depois que o modelo já aprendeu com os dados confidenciais, de modo que eles ainda podem influenciar os resultados. Criptografar o modelo com o AWS KMS protege os artefatos em repouso, mas não impede que o treinamento influencie as respostas.",
+    "status": "machine-draft",
+    "sourceRevision": "3ec8a763268d244c99664fed4f23f2b759099408"
+  }
+}

@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b3d">
+  <title>Practice session · UX concept</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172630;
+      --muted: #62717a;
+      --navy: #102b3d;
+      --navy-2: #1b4055;
+      --green: #2c776b;
+      --lime: #d9ed9e;
+      --paper: #f5f6f3;
+      --card: #fff;
+      --line: #dce2df;
+      --focus: #b15c25;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { background: var(--paper); color: var(--ink); margin: 0; min-width: 320px; }
+    button { color: inherit; font: inherit; }
+    button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .topbar { align-items: center; background: var(--navy); color: white; display: flex; gap: 22px; justify-content: space-between; min-height: 68px; padding: 10px clamp(18px, 4vw, 58px); }
+    .identity { align-items: center; display: flex; gap: 13px; min-width: 0; }
+    .brand-mark { align-items: center; background: var(--lime); border-radius: 9px; color: var(--navy); display: grid; font-size: 12px; font-weight: 850; height: 34px; letter-spacing: -.06em; place-items: center; width: 34px; }
+    .identity-copy { display: grid; gap: 1px; }
+    .identity-copy small { color: #b9cbd2; font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .identity-copy strong { font-size: 14px; }
+    .top-actions { align-items: center; display: flex; gap: 16px; }
+    .timer { color: #d5e0e4; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .quiet-button { background: transparent; border: 1px solid #648090; border-radius: 9px; color: white; cursor: pointer; font-size: 12px; font-weight: 700; padding: 9px 12px; }
+    .progress-row { align-items: center; background: #fff; border-bottom: 1px solid var(--line); display: flex; gap: 12px; padding: 10px clamp(18px, 4vw, 58px); }
+    .progress-label { color: var(--muted); flex: 0 0 auto; font-size: 11px; }
+    .progress-label strong { color: var(--ink); font-size: 12px; }
+    .slider-arrow { align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); cursor: pointer; display: inline-flex; flex: 0 0 36px; font-size: 15px; height: 36px; justify-content: center; }
+    .slider-arrow:disabled { cursor: default; opacity: .4; }
+    .question-slider { appearance: none; background: transparent; cursor: ew-resize; flex: 1; height: 32px; margin: 0; min-width: 40px; touch-action: pan-x; }
+    .question-slider::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--green) 0%, var(--green) var(--range-progress, 0%), #e8ece9 var(--range-progress, 0%), #e8ece9 100%); border-radius: 99px; height: 5px; }
+    .question-slider::-moz-range-track { background: #e8ece9; border-radius: 99px; height: 5px; }
+    .question-slider::-moz-range-progress { background: var(--green); border-radius: 99px; height: 5px; }
+    .question-slider::-webkit-slider-thumb { appearance: none; background: var(--navy); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #aebdb8; height: 18px; margin-top: -6.5px; width: 18px; }
+    .question-slider::-moz-range-thumb { background: var(--navy); border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #aebdb8; height: 13px; width: 13px; }
+    .progress-summary { color: var(--muted); flex: 0 0 auto; font-size: 11px; }
+    .workspace { display: flex; flex-direction: column; gap: clamp(12px, 2vh, 20px); margin: 0 auto; max-width: 1280px; min-height: calc(100dvh - 116px); padding: clamp(15px, 2.2vh, 24px) clamp(20px, 3vw, 42px) 24px; }
+    .question-column { min-width: 0; }
+    .question-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: clamp(21px, 3.1vh, 32px) clamp(22px, 3.4vw, 42px) 23px; }
+    .question-meta { align-items: center; color: var(--muted); display: flex; flex-wrap: wrap; font-size: 11px; gap: 8px 16px; justify-content: space-between; }
+    .topic { align-items: center; display: inline-flex; gap: 7px; font-weight: 650; }
+    .topic-dot { background: var(--green); border-radius: 50%; height: 7px; width: 7px; }
+    .tag { background: #f1f4f2; border-radius: 99px; color: #52636a; font-size: 10px; font-weight: 650; padding: 5px 9px; }
+    h1 { font-size: clamp(22px, 2.25vw, 29px); letter-spacing: -.035em; line-height: 1.22; margin: clamp(17px, 2.4vh, 24px) 0 9px; max-width: 760px; }
+    .prompt-support { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0 0 15px; }
+    .answers { display: grid; gap: 8px; }
+    .answer { align-items: flex-start; background: #fff; border: 1px solid #dce2df; border-radius: 10px; cursor: pointer; display: grid; gap: 11px; grid-template-columns: 18px 22px minmax(0, 1fr); line-height: 1.38; padding: 11px 13px; text-align: left; transition: background .15s, border-color .15s, box-shadow .15s; width: 100%; }
+    .answer:hover { border-color: #91a69f; }
+    .answer.selected { background: #f0f6f3; border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+    .radio { border: 1.5px solid #87958f; border-radius: 50%; height: 16px; margin-top: 1px; position: relative; width: 16px; }
+    .selected .radio { border-color: var(--green); }
+    .selected .radio::after { background: var(--green); border-radius: 50%; content: ""; inset: 3px; position: absolute; }
+    .letter { color: #62717a; font-size: 11px; font-weight: 750; padding-top: 2px; }
+    .answer-copy { font-size: 12px; }
+    .answer-copy strong { font-weight: 700; }
+    .answer-tools { align-items: center; border-top: 1px solid #edf0ee; display: flex; flex-wrap: wrap; gap: 10px 18px; justify-content: space-between; margin-top: 18px; padding-top: 13px; }
+    .tool-left, .tool-right { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+    .text-button { background: none; border: 0; color: #4f6268; cursor: pointer; font-size: 11px; font-weight: 650; padding: 7px 0; }
+    .text-button:hover { color: var(--green); }
+    .confidence { align-items: center; color: var(--muted); display: inline-flex; font-size: 10px; gap: 7px; }
+    .confidence select { background: white; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); font: inherit; padding: 6px 8px; }
+    .sticky-actions { align-items: center; background: rgba(245,246,243,.94); bottom: 0; display: flex; justify-content: space-between; margin: 0 auto; max-width: 940px; padding: 11px 0 max(11px, env(safe-area-inset-bottom)); position: sticky; z-index: 2; }
+    .back-button, .next-button { align-items: center; border-radius: 9px; cursor: pointer; display: inline-flex; font-size: 12px; font-weight: 750; gap: 9px; justify-content: center; min-height: 40px; padding: 0 16px; }
+    .back-button { background: white; border: 1px solid var(--line); }
+    .next-button { background: var(--navy); border: 1px solid var(--navy); color: white; }
+    .next-button:disabled { cursor: not-allowed; opacity: .48; }
+    .key-hint { color: #83908b; font-size: 9px; font-weight: 500; }
+    .below-note { color: #75827d; font-size: 10px; margin: 1px 3px 0; text-align: center; }
+    .toast { background: var(--navy); border-radius: 9px; bottom: 76px; box-shadow: 0 8px 30px #102b3d30; color: white; font-size: 12px; left: 50%; opacity: 0; padding: 10px 14px; pointer-events: none; position: fixed; transform: translate(-50%, 8px); transition: .18s; z-index: 5; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (min-height: 790px) and (min-width: 900px) {
+      .workspace { padding-top: 28px; }
+      .question-card { padding-bottom: 26px; }
+      h1 { font-size: clamp(25px, 2.2vw, 30px); margin-top: 23px; }
+      .prompt-support { margin-bottom: 17px; }
+      .answers { gap: 9px; }
+      .answer { padding-bottom: 12px; padding-top: 12px; }
+    }
+    @media (max-width: 760px) {
+      .topbar { min-height: 60px; padding-inline: 16px; }
+      .top-actions { gap: 9px; }
+      .timer { font-size: 11px; }
+      .quiet-button { font-size: 10px; padding: 8px 9px; }
+      .progress-row { gap: 7px; padding: 8px 12px; }
+      .progress-label { font-size: 10px; }
+      .progress-label strong { font-size: 10px; }
+      .slider-arrow { flex-basis: 32px; height: 34px; }
+      .progress-summary { font-size: 9px; }
+      .workspace { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - 103px); padding: 12px 12px 18px; }
+      .question-card { border-radius: 13px; padding: 19px 16px 14px; }
+      .question-meta { font-size: 10px; }
+      h1 { font-size: clamp(21px, 6vw, 26px); margin: 17px 0 8px; }
+      .prompt-support { font-size: 11px; margin-bottom: 12px; }
+      .answer { gap: 8px; grid-template-columns: 17px 18px minmax(0,1fr); padding: 10px 9px; }
+      .answer-copy { font-size: 11px; }
+      .answer-tools { margin-top: 12px; padding-top: 9px; }
+      .sticky-actions { padding-top: 8px; }
+      .key-hint, .below-note { display: none; }
+    }
+    @media (max-height: 690px) and (min-width: 761px) {
+      .topbar { min-height: 56px; }
+      .progress-row { padding-block: 7px; }
+      .workspace { gap: 22px; padding-bottom: 9px; padding-top: 12px; }
+      .question-card { padding-bottom: 13px; padding-top: 15px; }
+      h1 { font-size: clamp(20px, 1.8vw, 25px); line-height: 1.18; margin: 12px 0 7px; }
+      .prompt-support { margin-bottom: 9px; }
+      .answers { gap: 6px; }
+      .answer { padding-bottom: 8px; padding-top: 8px; }
+      .answer-tools { margin-top: 10px; padding-top: 8px; }
+      .sticky-actions { padding-block: 7px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="identity"><div class="brand-mark" aria-hidden="true">AWS</div><div class="identity-copy"><small>Cloud Practitioner · Practice</small><strong>Focused practice</strong></div></div>
+    <div class="top-actions"><span class="timer" aria-label="Elapsed time">◷ &nbsp;<span id="timer">00:00</span></span><button class="quiet-button" id="finish">Finish session</button></div>
+  </header>
+  <div class="progress-row" aria-label="Question navigation"><span class="progress-label"><strong id="progress-text">Question 1 of 50</strong></span><button class="slider-arrow" id="slider-previous" type="button" aria-label="Previous question" disabled>←</button><input class="question-slider" id="question-slider" type="range" min="1" max="50" step="1" value="1" aria-label="Select question" aria-valuetext="Question 1 of 50"><button class="slider-arrow" id="slider-next" type="button" aria-label="Next question">→</button><span class="progress-summary" id="answered-count">0 answered</span></div>
+  <main class="workspace">
+    <section class="question-column" aria-live="polite">
+      <article class="question-card">
+        <div class="question-meta"><span class="topic"><i class="topic-dot"></i>Billing, Pricing, and Support</span><span class="tag">Multiple choice · Application</span></div>
+        <h1 id="stem">You are creating thumbnails for millions of images. The workload can pause between batches, and you can retry interrupted jobs. Which EC2 purchasing option is most cost-effective?</h1>
+        <p class="prompt-support">Choose the best answer. Your selection saves automatically.</p>
+        <div class="answers" role="radiogroup" aria-label="Answer options" id="answers">
+          <button class="answer" role="radio" aria-checked="false" data-option="A"><span class="radio" aria-hidden="true"></span><span class="letter">A</span><span class="answer-copy"><strong>Reserved Instances</strong> — commit to a one- or three-year term for steady usage.</span></button>
+          <button class="answer" role="radio" aria-checked="false" data-option="B"><span class="radio" aria-hidden="true"></span><span class="letter">B</span><span class="answer-copy"><strong>On-Demand Instances</strong> — pay for compute by the second without a long-term commitment.</span></button>
+          <button class="answer" role="radio" aria-checked="false" data-option="C"><span class="radio" aria-hidden="true"></span><span class="letter">C</span><span class="answer-copy"><strong>Dedicated Instances</strong> — run instances on hardware dedicated to a single customer.</span></button>
+          <button class="answer" role="radio" aria-checked="false" data-option="D"><span class="radio" aria-hidden="true"></span><span class="letter">D</span><span class="answer-copy"><strong>Spot Instances</strong> — use spare EC2 capacity at a discount, with jobs designed to tolerate interruptions.</span></button>
+        </div>
+        <div class="answer-tools"><div class="tool-left"><button class="text-button" id="flag" type="button" aria-pressed="false">⚐ &nbsp;Flag for review</button><button class="text-button" id="clear" type="button">Clear answer</button></div><label class="confidence">Confidence <select aria-label="Confidence"><option>Choose</option><option>Low</option><option>Medium</option><option>High</option></select></label></div>
+      </article>
+      <div class="sticky-actions"><button class="back-button" id="previous" type="button">← &nbsp;Previous <span class="key-hint">←</span></button><span class="key-hint">Tip: use ← → to navigate · A–D to answer · F to flag</span><button class="next-button" id="next" type="button">Next question &nbsp;→ <span class="key-hint">→</span></button></div>
+      <p class="below-note">Answers save automatically · You can revisit any question before finishing</p>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      const total = 50;
+      const answers = new Map();
+      const flagged = new Set();
+      const slider = document.querySelector('#question-slider');
+      let current = 1;
+      let seconds = 0;
+      const options = [...document.querySelectorAll('.answer')];
+      const toast = (message) => { const node = document.querySelector('#toast'); node.textContent = message; node.classList.add('show'); window.setTimeout(() => node.classList.remove('show'), 1700); };
+      const paint = () => {
+        slider.value = current;
+        slider.setAttribute('aria-valuetext', `Question ${current} of ${total}`);
+        slider.style.setProperty('--range-progress', `${(current - 1) / (total - 1) * 100}%`);
+        document.querySelector('#progress-text').textContent = `Question ${current} of ${total}`;
+        document.querySelector('#answered-count').textContent = `${answers.size} answered`;
+        options.forEach((option) => { const selected = answers.get(current) === option.dataset.option; option.classList.toggle('selected', selected); option.setAttribute('aria-checked', String(selected)); });
+        document.querySelector('#flag').setAttribute('aria-pressed', String(flagged.has(current)));
+        document.querySelector('#flag').innerHTML = flagged.has(current) ? '⚑ &nbsp;Flagged for review' : '⚐ &nbsp;Flag for review';
+        document.querySelector('#previous').disabled = current === 1;
+        document.querySelector('#slider-previous').disabled = current === 1;
+        document.querySelector('#slider-next').disabled = current === total;
+        document.querySelector('#next').textContent = current === total ? 'Finish session →' : 'Next question →';
+      };
+      const moveTo = (number) => { current = Math.max(1, Math.min(total, number)); paint(); };
+      const setAnswer = (letter) => { answers.set(current, letter); paint(); };
+      options.forEach((option) => option.addEventListener('click', () => setAnswer(option.dataset.option)));
+      document.querySelector('#previous').addEventListener('click', () => moveTo(current - 1));
+      document.querySelector('#next').addEventListener('click', () => { if (current === total) toast('Session summary is ready in this concept.'); else moveTo(current + 1); });
+      document.querySelector('#slider-previous').addEventListener('click', () => moveTo(current - 1));
+      document.querySelector('#slider-next').addEventListener('click', () => moveTo(current + 1));
+      slider.addEventListener('input', () => moveTo(Number(slider.value)));
+      document.querySelector('#flag').addEventListener('click', () => { flagged.has(current) ? flagged.delete(current) : flagged.add(current); paint(); });
+      document.querySelector('#clear').addEventListener('click', () => { answers.delete(current); paint(); });
+      document.querySelector('#finish').addEventListener('click', () => toast(`${total - answers.size} questions left unanswered · concept preview`));
+      let trackpadDelta = 0;
+      slider.addEventListener('wheel', (event) => {
+        const delta = Math.abs(event.deltaX) > 0 ? event.deltaX : event.shiftKey ? event.deltaY : 0;
+        if (!delta) return;
+        event.preventDefault();
+        trackpadDelta += delta;
+        const steps = Math.trunc(trackpadDelta / 36);
+        if (steps) { trackpadDelta -= steps * 36; moveTo(current + steps); }
+      }, { passive: false });
+      document.addEventListener('keydown', (event) => {
+        if (event.target.closest('button, select, input, textarea')) return;
+        if (event.key === 'ArrowRight') { event.preventDefault(); moveTo(current + 1); return; }
+        if (event.key === 'ArrowLeft') { event.preventDefault(); moveTo(current - 1); return; }
+        const letter = event.key.toUpperCase();
+        if (['A', 'B', 'C', 'D'].includes(letter)) setAnswer(letter);
+        if (letter === 'F') { flagged.has(current) ? flagged.delete(current) : flagged.add(current); paint(); }
+      });
+      window.setInterval(() => { seconds += 1; document.querySelector('#timer').textContent = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`; }, 1000);
+      paint();
+    })();
+  </script>
+</body>
+</html>

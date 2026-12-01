@@ -1,0 +1,6 @@
+Translation Engine
+Copyright 2026 Translation Engine contributors
+
+Optional model/runtime components are not distributed with this source tree.
+Their licenses and pinned revisions are documented in
+../docs/translation/MACHINE-CHANGE-APPROVAL.md.

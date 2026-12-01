@@ -1,0 +1,29 @@
+name: Translation Engine quality gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13.13"
+      - name: Compile dependency-free core
+        run: PYTHONPATH=translation-engine/src python -m compileall -q translation-engine/src translation-engine/tests
+      - name: Run deterministic tests
+        run: PYTHONPATH=translation-engine/src python -m unittest discover -s translation-engine/tests -v
+      - name: Verify public-release boundaries
+        shell: bash
+        run: |
+          test -f translation-engine/LICENSE
+          test -f translation-engine/NOTICE
+          test -f public/licenses/cloudcertprep-mit.txt
+          grep -qi "independent" src/components/Shell.tsx
+          ! grep -R -E --exclude-dir=.venv --exclude='*.jsonl' '(sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY)' translation-engine scripts docs/translation
+          ! grep -R -E --exclude-dir=.venv '(translation-api|cloud-cert-translation)' translation-engine scripts docs/translation

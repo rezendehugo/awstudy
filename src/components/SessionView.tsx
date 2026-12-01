@@ -1,0 +1,397 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type {
+  Attempt,
+  AttemptResult,
+  Difficulty,
+  Question,
+  QuestionType,
+  SaveResponseInput,
+  StudyLocale,
+} from "../../shared/types.ts";
+import { AIB_C01_COMMUNITY_COMMIT, AIB_C01_COMMUNITY_REPOSITORY } from "../../shared/constants.ts";
+import { localizedDomainName } from "../localization/content.pt-BR.ts";
+import { hasLocalizedSafeQuestion, localizeSafeQuestion } from "../localization/questions.pt-BR.ts";
+import { QuestionInput } from "./QuestionInput.tsx";
+
+const SESSION_COPY = {
+  en: {
+    simulation: "simulation", practice: "practice", question: "Question", of: "of", answered: "answered", submit: "Submit",
+    chooseTwo: "Select two responses.", arrange: "Arrange all items in the correct order.", saving: "Saving your answer…", saved: "Answers save automatically.",
+    navigation: "Question navigator", choose: "choose", navigate: "navigate", flag: "flag", check: "check", submitShortcut: "submit",
+    correct: "Correct", review: "Review this one", flagged: "⚑ Flagged for review", flagForReview: "⚐ Flag for review", confidence: "Confidence",
+    low: "Low", medium: "Medium", high: "High", previous: "Previous", checkAnswer: "Check answer", next: "Next", submitSession: "Submit session",
+    finalCheck: "Final check", confirmTitle: "Submit this session?", remain: "questions remain unanswered. You cannot change answers after submission.",
+    keepWorking: "Keep working", submitNow: "Submit now", submitting: "Submitting…", sessionLabel: (mode: string, id: string) => `${id.toUpperCase()} ${mode}`,
+    saveFailed: "Could not save your answer. Try again.", flagFailed: "Could not update the review flag. Try again.", checkFailed: "Could not check your answer. Try again.", submitFailed: "Could not submit your session. Your answers are saved; please try again.", confidenceFailed: "Could not save confidence. Try again.",
+    preview: "Portuguese is an optional machine-translated draft. Existing reviewed translations take precedence; generated text has not received human language review.",
+    sourceLabel: "Question from the MIT-licensed AIB-C01 community bank",
+  },
+  "pt-BR": {
+    simulation: "simulado", practice: "prática", question: "Questão", of: "de", answered: "respondidas", submit: "Entregar",
+    chooseTwo: "Selecione duas alternativas.", arrange: "Organize todos os itens na ordem correta.", saving: "Salvando sua resposta…", saved: "As respostas são salvas automaticamente.",
+    navigation: "Navegador de questões", choose: "selecionar", navigate: "navegar", flag: "marcar", check: "conferir", submitShortcut: "entregar",
+    correct: "Correta", review: "Revise esta questão", flagged: "⚑ Marcada para revisão", flagForReview: "⚐ Marcar para revisão", confidence: "Confiança",
+    low: "Baixa", medium: "Média", high: "Alta", previous: "Anterior", checkAnswer: "Conferir resposta", next: "Próxima", submitSession: "Entregar sessão",
+    finalCheck: "Revisão final", confirmTitle: "Entregar esta sessão?", remain: "questões ainda estão sem resposta. Não será possível alterar as respostas após o envio.",
+    keepWorking: "Continuar estudando", submitNow: "Entregar agora", submitting: "Enviando…", sessionLabel: (mode: string, id: string) => `${mode === "simulation" ? "Simulado" : "Prática"} ${id.toUpperCase()}`,
+    saveFailed: "Não foi possível salvar sua resposta. Tente novamente.", flagFailed: "Não foi possível atualizar a marcação para revisão. Tente novamente.", checkFailed: "Não foi possível conferir sua resposta. Tente novamente.", submitFailed: "Não foi possível finalizar a sessão. Suas respostas foram salvas; tente novamente.", confidenceFailed: "Não foi possível salvar seu nível de confiança. Tente novamente.",
+    preview: "O português está disponível como tradução automática opcional. As traduções revisadas que já existiam têm prioridade; os textos gerados ainda não passaram por revisão humana de idioma.",
+    sourceLabel: "Questão do banco comunitário AIB-C01 sob licença MIT",
+  },
+} as const;
+
+export function SessionView({
+  attempt,
+  domains,
+  onSave,
+  onCheck,
+  onSubmit,
+  error,
+  locale,
+  onLocaleChange,
+}: {
+  attempt: Attempt;
+  domains: Array<{ id: number; title: string }>;
+  onSave: (input: SaveResponseInput) => Promise<Attempt>;
+  onCheck: (questionId: string) => Promise<Attempt>;
+  onSubmit: () => Promise<AttemptResult>;
+  error: string | null;
+  locale: StudyLocale;
+  onLocaleChange: (value: StudyLocale) => void;
+}) {
+  const [position, setPosition] = useState(0);
+  const [remaining, setRemaining] = useState(() => secondsRemaining(attempt.deadlineAt));
+  const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [operationError, setOperationError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const copy = SESSION_COPY[locale];
+  const cancelSubmitRef = useRef<HTMLButtonElement>(null);
+  const submitTriggerRef = useRef<HTMLButtonElement>(null);
+  const modalRef = useRef<HTMLElement>(null);
+  const question = attempt.questions[position];
+  const answered = attempt.questions.filter((item) => item.response !== null).length;
+  const fallbackDomainTitle = domains.find((item) => item.id === question?.domainId)?.title ?? (locale === "pt-BR" ? "Tema de estudo" : "Study topic");
+  const domainTitle = locale === "pt-BR" && question
+    ? localizedDomainName(attempt.certificationId, question.domainId, fallbackDomainTitle)
+    : fallbackDomainTitle;
+
+  useEffect(() => {
+    if (!attempt.deadlineAt) return;
+    const timer = window.setInterval(() => {
+      const next = secondsRemaining(attempt.deadlineAt);
+      setRemaining(next);
+      if (next <= 0) {
+        window.clearInterval(timer);
+        void submitSession();
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [attempt.deadlineAt, onSubmit]);
+
+  const hasCompleteResponse = useMemo(() => {
+    if (!question?.response) return false;
+    if (question.type === "matching" && !Array.isArray(question.response)) {
+      return (
+        question.matchPrompts?.every((prompt) => Boolean(question.response && !Array.isArray(question.response) && question.response[prompt.id])) ??
+        false
+      );
+    }
+    return Array.isArray(question.response) && question.response.length > 0;
+  }, [question]);
+
+  const currentQuestion = useMemo(() => question ? localizeSafeQuestion(question, locale) : null, [question, locale]);
+  const questionLanguage = locale === "pt-BR" && question && hasLocalizedSafeQuestion(question) ? "pt-BR" : "en";
+
+  async function saveResponse(response: Question["correctAnswer"]) {
+    if (!currentQuestion) return;
+    setSaving(true);
+    try {
+      setOperationError(null);
+      await onSave({
+        questionId: currentQuestion.id,
+        response,
+        confidence: currentQuestion.confidence ?? "medium",
+        flagged: currentQuestion.flagged,
+      });
+    } catch {
+      setOperationError(copy.saveFailed);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleFlag() {
+    if (!currentQuestion) return;
+    try {
+      setOperationError(null);
+      await onSave({
+        questionId: currentQuestion.id,
+        response: currentQuestion.response,
+        confidence: currentQuestion.confidence ?? "medium",
+        flagged: !currentQuestion.flagged,
+      });
+    } catch {
+      setOperationError(copy.flagFailed);
+    }
+  }
+
+  async function checkCurrentAnswer() {
+    if (!currentQuestion) return;
+    try {
+      setOperationError(null);
+      await onCheck(currentQuestion.id);
+    } catch {
+      setOperationError(copy.checkFailed);
+    }
+  }
+
+  async function submitSession() {
+    if (submitting) return;
+    setSubmitting(true);
+    setOperationError(null);
+    try {
+      await onSubmit();
+    } catch {
+      setOperationError(copy.submitFailed);
+      setConfirming(false);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (!currentQuestion) return;
+      if (confirming && event.key === "Escape") {
+        event.preventDefault();
+        setConfirming(false);
+        submitTriggerRef.current?.focus();
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (target?.matches("input, select, textarea, button, [contenteditable='true']")) return;
+      if (confirming) {
+        return;
+      }
+      if (event.shiftKey && event.key === "Enter") { event.preventDefault(); setConfirming(true); return; }
+      if (event.key === "ArrowLeft") { event.preventDefault(); setPosition((current) => Math.max(0, current - 1)); return; }
+      if (event.key === "ArrowRight") { event.preventDefault(); setPosition((current) => Math.min(attempt.questions.length - 1, current + 1)); return; }
+      if (event.key.toLowerCase() === "f") { event.preventDefault(); void toggleFlag(); return; }
+      if (event.key === "Enter" && attempt.mode === "practice" && !currentQuestion.checked && hasCompleteResponse) {
+        event.preventDefault(); void checkCurrentAnswer(); return;
+      }
+      const key = event.key.toLowerCase();
+      const numericIndex = Number(event.key) - 1;
+      const letterIndex = key.length === 1 ? key.charCodeAt(0) - "a".charCodeAt(0) : -1;
+      const optionIndex = Number.isInteger(numericIndex) && numericIndex >= 0 ? numericIndex : letterIndex;
+      if (saving || currentQuestion.checked || optionIndex < 0) return;
+      if (currentQuestion.type !== "multiple_choice" && currentQuestion.type !== "multiple_response") return;
+      const option = currentQuestion.options[optionIndex];
+      if (!option) return;
+      event.preventDefault();
+      const selected = Array.isArray(currentQuestion.response) ? currentQuestion.response : [];
+      void saveResponse(currentQuestion.type === "multiple_response"
+        ? selected.includes(option.id) ? selected.filter((id) => id !== option.id) : [...selected, option.id]
+        : [option.id]);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [attempt.mode, attempt.questions.length, confirming, currentQuestion, hasCompleteResponse, onCheck, saving]);
+
+  useEffect(() => {
+    if (!confirming) return;
+    cancelSubmitRef.current?.focus();
+    function trapFocus(event: KeyboardEvent) {
+      if (event.key !== "Tab" || !modalRef.current) return;
+      const focusable = Array.from(modalRef.current.querySelectorAll<HTMLElement>("button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled)"));
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    }
+    window.addEventListener("keydown", trapFocus);
+    return () => window.removeEventListener("keydown", trapFocus);
+  }, [confirming]);
+
+  if (!question || !currentQuestion) return null;
+
+  return (
+    <div className="session-shell" lang={locale}>
+      <header className="session-header">
+        <div>
+          <span className="eyebrow">
+            {copy.sessionLabel(attempt.mode, attempt.certificationId)}
+          </span>
+          <strong>{copy.question} {position + 1} {copy.of} {attempt.questionCount}</strong>
+        </div>
+        <div className="session-status">
+          <label className="locale-toggle" lang={locale}><span>{locale === "pt-BR" ? "Idioma" : "Language"}</span><select aria-label={locale === "pt-BR" ? "Idioma" : "Language"} value={locale} onChange={(event) => onLocaleChange(event.target.value as StudyLocale)}><option value="en">English</option><option value="pt-BR">Português (Brasil)</option></select></label>
+          <span>{answered} {copy.answered}</span>
+          {attempt.deadlineAt && (
+            <strong className={remaining <= 300 ? "timer urgent" : "timer"}>
+              {formatTime(remaining)}
+            </strong>
+          )}
+          <button ref={submitTriggerRef} className="button secondary compact" onClick={() => setConfirming(true)}>
+            {copy.submit}
+          </button>
+        </div>
+      </header>
+
+      {locale === "pt-BR" && <p className="locale-preview-notice session-locale-notice" lang="pt-BR" role="status">{copy.preview}</p>}
+      <div className="session-body">
+        <aside className="question-nav" aria-label={copy.navigation}>
+          {attempt.questions.map((item, index) => (
+            <button
+              key={item.id}
+              className={[
+                index === position ? "current" : "",
+                item.response ? "answered" : "",
+                item.flagged ? "flagged" : "",
+              ].join(" ")}
+              onClick={() => setPosition(index)}
+              aria-label={`${copy.question} ${index + 1}${item.flagged ? locale === "pt-BR" ? ", marcada para revisão" : ", flagged" : ""}`}
+            >
+              {index + 1}
+            </button>
+          ))}
+        </aside>
+
+        <article className="question-panel" lang={questionLanguage}>
+          <div className="question-meta">
+            <span>{domainTitle}</span>
+            <span>{formatQuestionType(question.type, locale)} · {formatDifficulty(question.difficulty, locale)}</span>
+          </div>
+          <h1>{currentQuestion.stem}</h1>
+          {question.type === "multiple_response" && (
+            <p className="instruction">{copy.chooseTwo}</p>
+          )}
+          {question.type === "ordering" && (
+            <p className="instruction">{copy.arrange}</p>
+          )}
+          <QuestionInput
+            question={currentQuestion}
+            response={question.response}
+            disabled={question.checked === true || saving}
+            onChange={(response) => void saveResponse(response)}
+            locale={locale}
+          />
+          {question.provenance?.repository === AIB_C01_COMMUNITY_REPOSITORY && (
+            <p className="question-source-attribution">
+              {copy.sourceLabel}: <a href={`${AIB_C01_COMMUNITY_REPOSITORY}/blob/${AIB_C01_COMMUNITY_COMMIT}/${question.provenance.sourcePath}`} target="_blank" rel="noreferrer">{question.provenance.upstreamId}</a> · Copyright © 2026 zghanw · <a href="/licenses/zghanw-aib-mit.txt" target="_blank" rel="noreferrer">MIT License</a>
+            </p>
+          )}
+          {(operationError || error) && <p className="session-error" role="alert">{operationError ?? error}</p>}
+          <p className="save-status" role="status" aria-live="polite">{saving ? copy.saving : copy.saved}</p>
+          <aside className="keyboard-help" aria-label={locale === "pt-BR" ? "Atalhos de teclado" : "Keyboard shortcuts"}>
+            <span><kbd>A–E</kbd><kbd>1–5</kbd> {copy.choose}</span><span><kbd>←</kbd><kbd>→</kbd> {copy.navigate}</span>
+            <span><kbd>F</kbd> {copy.flag}</span>{attempt.mode === "practice" && <span><kbd>Enter</kbd> {copy.check}</span>}
+            <span><kbd>Shift</kbd>+<kbd>Enter</kbd> {copy.submitShortcut}</span>
+          </aside>
+
+          {currentQuestion.feedback && (
+            <section className={currentQuestion.feedback.correct ? "feedback correct" : "feedback incorrect"}>
+              <strong>{currentQuestion.feedback.correct ? copy.correct : copy.review}</strong>
+              <p lang={questionLanguage}>{currentQuestion.feedback.explanation}</p>
+            </section>
+          )}
+
+          <div className="question-footer">
+            <div className="question-tools">
+              <button
+                className={question.flagged ? "text-button flagged" : "text-button"}
+                onClick={() => void toggleFlag()}
+                disabled={saving}
+              >
+                {question.flagged ? copy.flagged : copy.flagForReview}
+              </button>
+              <label>
+                {copy.confidence}
+                <select
+                  value={question.confidence ?? "medium"}
+                  disabled={question.checked}
+                  onChange={(event) => {
+                    void onSave({
+                      questionId: question.id,
+                      response: question.response,
+                      confidence: event.target.value as "low" | "medium" | "high",
+                      flagged: question.flagged,
+                    }).catch(() => setOperationError(copy.confidenceFailed));
+                  }}
+                >
+                  <option value="low">{copy.low}</option>
+                  <option value="medium">{copy.medium}</option>
+                  <option value="high">{copy.high}</option>
+                </select>
+              </label>
+            </div>
+            <div className="question-actions">
+              <button
+                className="button secondary compact"
+                disabled={position === 0}
+                onClick={() => setPosition((current) => current - 1)}
+              >{copy.previous}</button>
+              {attempt.mode === "practice" && !question.checked && (
+                <button
+                  className="button primary compact"
+                  disabled={!hasCompleteResponse}
+                  onClick={() => void checkCurrentAnswer()}
+                >{copy.checkAnswer}</button>
+              )}
+              <button
+                className="button primary compact"
+                disabled={position === attempt.questions.length - 1}
+                onClick={() => setPosition((current) => current + 1)}
+              >{copy.next}</button>
+              <button className="button secondary compact mobile-submit" onClick={() => setConfirming(true)}>{copy.submitSession}</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      {confirming && (
+        <div className="modal-backdrop" role="presentation">
+          <section ref={modalRef} className="modal" role="dialog" aria-modal="true" aria-labelledby="submit-title">
+            <span className="eyebrow">{copy.finalCheck}</span>
+            <h2 id="submit-title">{copy.confirmTitle}</h2>
+            <p>
+              {attempt.questionCount - answered} {copy.remain}
+            </p>
+            <div className="modal-actions">
+              <button ref={cancelSubmitRef} className="button secondary" onClick={() => { setConfirming(false); submitTriggerRef.current?.focus(); }}>{copy.keepWorking} <kbd>Esc</kbd></button>
+              <button className="button primary" disabled={submitting} onClick={() => void submitSession()}>{submitting ? copy.submitting : copy.submitNow}</button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function secondsRemaining(deadline: string | null): number {
+  if (!deadline) return 0;
+  return Math.max(0, Math.ceil((Date.parse(deadline) - Date.now()) / 1000));
+}
+
+function formatTime(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function formatQuestionType(type: QuestionType, locale: StudyLocale): string {
+  if (locale === "en") return type.replace("_", " ");
+  return {
+    multiple_choice: "Múltipla escolha",
+    multiple_response: "Múltiplas respostas",
+    ordering: "Ordenação",
+    matching: "Associação",
+  }[type];
+}
+
+function formatDifficulty(difficulty: Difficulty, locale: StudyLocale): string {
+  if (locale === "en") return difficulty;
+  return { recall: "Memorização", application: "Aplicação", discrimination: "Distinção" }[difficulty];
+}

@@ -1,0 +1,22 @@
+[Unit]
+Description=AWS Certification Study Lab (t3.micro core profile)
+After=network.target
+
+[Service]
+Type=simple
+User=aws-study-lab
+Group=aws-study-lab
+WorkingDirectory=/opt/aws-study-lab/current
+EnvironmentFile=/etc/aws-study-lab/aws-study-lab.env
+ExecStart=/usr/bin/node --experimental-strip-types server/index.ts
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/aws-study-lab
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
