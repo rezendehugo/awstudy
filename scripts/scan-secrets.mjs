@@ -17,6 +17,7 @@ const credentialNames = new Set([
 ]);
 const quotedAssignments = /(?:^|[^\w$])([A-Za-z_]\w*)["']?\]?\s*[:=]\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\x60((?:\\.|[^\x60\\])*)\x60)/g;
 const bareAssignment = /^\s*(?:export\s+)?(["']?)([A-Za-z_]\w*)\1\s*[:=]\s*([^"'\x60\s#;,{}\[\]]+)(?:\s*;)?\s*(?:#.*)?$/;
+const quotedMappingKey = /^[ \t]*(?:"(?:\\.|[^"\\])*"|'(?:''|[^'])*')[ \t]*:/;
 const placeholder = /^(?:<[^>]*>|\$\{[^}]*\}|\$[A-Z_][A-Z0-9_]*|\$?\{\{.*\}\})$/i;
 
 function git(args, cwd) {
@@ -38,7 +39,8 @@ function containsCredentialAssignment(line, nextLine) {
     return credentialNames.has(normalizedName) && literal !== "" && !placeholder.test(literal);
   }
 
-  const source = nextLine !== undefined && /[:=][ \t]*$/.test(line) ? `${line}\n${nextLine}` : line;
+  const continues = nextLine !== undefined && /[:=][ \t]*$/.test(line) && !quotedMappingKey.test(nextLine);
+  const source = continues ? `${line}\n${nextLine}` : line;
   for (const match of source.matchAll(quotedAssignments)) {
     if (match.index >= line.length) break;
     const [, name, doubleQuoted, singleQuoted, backtickQuoted] = match;

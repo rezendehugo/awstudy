@@ -120,6 +120,7 @@ test("secret scanner detects adjacent-line literals, quoted YAML keys and shell 
     ["quoted-key.yml", `  "OPENAI_API_KEY": ${secret}`, 1],
     ["multiline.js", `const stripeSecretKey =\n  "${secret}";`, 1],
     ["multiline.json", `{\n  "AWS_SECRET_ACCESS_KEY":\n    "${secret}"\n}`, 2],
+    ["multiline.yml", `  "OPENAI_API_KEY":\n    "${secret}:value"\n`, 1],
     ["assignment.sh", `GITHUB_TOKEN=${secret};\n`, 1],
     ["export.sh", `export CLAB_TRANSLATION_API_TOKEN=${secret}; # comment\n`, 1],
   ];
@@ -129,8 +130,25 @@ test("secret scanner detects adjacent-line literals, quoted YAML keys and shell 
       writeFileSync(join(cwd, filename), contents);
       const result = scan(cwd);
       assert.equal(result.status, 1);
+      assert.equal(result.stdout, "");
       assert.equal(result.stderr.trim(), `[secret-scan] file #1:${line}: credential assignment`);
       assert.equal((result.stdout + result.stderr).includes(secret), false);
     });
   }
+});
+
+test("secret scanner accepts empty YAML credentials before quoted sibling keys", (t) => {
+  const cwd = createRepository(t);
+  writeFileSync(join(cwd, "settings.yml"), [
+    "credentials:",
+    '  "OPENAI_API_KEY":',
+    '  "description": "use the secret store"',
+    "  GITHUB_TOKEN:",
+    "  'source''s label': new release",
+  ].join("\n"));
+
+  const result = scan(cwd);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  assert.match(result.stdout, /no potential secrets found/i);
 });
