@@ -1,5 +1,5 @@
 import type { AttemptState, Locale, Theme } from "../types";
-const ATTEMPT="aif-demo-attempt-v1",LOCALE="aif-demo-locale",THEME="aif-demo-theme";
+const ATTEMPT="awstudy-preview-attempt-v1",LOCALE="awstudy-preview-locale",THEME="awstudy-preview-theme";
 export function freshAttempt():AttemptState{return{version:1,status:"ready",startedAt:null,deadlineAt:null,submittedAt:null,position:0,answers:{}}}
 export function loadAttempt():AttemptState{try{const value=JSON.parse(localStorage.getItem(ATTEMPT)??"");return value?.version===1?value:freshAttempt()}catch{return freshAttempt()}}
 export function saveAttempt(value:AttemptState):void{localStorage.setItem(ATTEMPT,JSON.stringify(value))}
