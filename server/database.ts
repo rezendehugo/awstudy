@@ -9,6 +9,7 @@ import {
   certificationById,
 } from "../shared/constants.ts";
 import { answersEqual, readinessFor } from "../shared/scoring.ts";
+import { RequestError } from "../shared/request-error.ts";
 import type {
   Attempt,
   AttemptResult,
@@ -32,6 +33,7 @@ import { CLF_CONTENT } from "./clf-content.ts";
 import { AIB_CONTENT } from "./aib-content.ts";
 import { PUBLIC_CONTENT } from "./public-content.ts";
 import { config } from "./config.ts";
+import { GUEST_COOKIE_MAX_AGE_SECONDS } from "./guest-session.ts";
 import { CLOUDCERTPREP_COMMIT, cloudCertPrepQuestions } from "./cloudcertprep.ts";
 import { SEEDED_QUESTIONS } from "./questions.ts";
 import { AIF_V11_QUESTIONS } from "./aif-v11-questions.ts";
@@ -104,6 +106,11 @@ function createSchema(): void {
       submitted_at TEXT,
       source_pack_version TEXT NOT NULL DEFAULT '{}'
     );
+    CREATE TABLE IF NOT EXISTS guest_revocations (
+      guest_id TEXT PRIMARY KEY,
+      expires_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS guest_revocations_expiry_idx ON guest_revocations(expires_at);
     CREATE TABLE IF NOT EXISTS attempt_questions (
       attempt_id TEXT NOT NULL REFERENCES attempts(id) ON DELETE CASCADE,
       question_id TEXT NOT NULL,
@@ -266,11 +273,34 @@ export function initializeDatabase(): void {
 }
 
 export function deleteGuestAttempts(guestId: string): void {
-  db.prepare("DELETE FROM attempts WHERE guest_id = ?").run(guestId);
+  const now = new Date();
+  const expires = new Date(now.getTime() + GUEST_COOKIE_MAX_AGE_SECONDS * 1000).toISOString();
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    db.prepare(`
+      INSERT INTO guest_revocations (guest_id, expires_at) VALUES (?, ?)
+      ON CONFLICT(guest_id) DO UPDATE SET expires_at = excluded.expires_at
+      WHERE guest_revocations.expires_at <= ?
+    `).run(guestId, expires, now.toISOString());
+    db.prepare("DELETE FROM attempts WHERE guest_id = ?").run(guestId);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
+export function isGuestRevoked(guestId: string): boolean {
+  return Boolean(db.prepare("SELECT 1 FROM guest_revocations WHERE guest_id = ? AND expires_at > ?")
+    .get(guestId, new Date().toISOString()));
+}
+
+export function pruneGuestRevocations(): void {
+  db.prepare("DELETE FROM guest_revocations WHERE expires_at <= ?").run(new Date().toISOString());
 }
 
 export function deleteInactiveGuestAttempts(now = new Date()): void {
-  const cutoff = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000).toISOString();
+  const cutoff = new Date(now.getTime() - GUEST_COOKIE_MAX_AGE_SECONDS * 1000).toISOString();
   // Only submitted attempts have a visitor-initiated submission timestamp.
   db.prepare(`
     DELETE FROM attempts
@@ -403,6 +433,7 @@ export function createAttempt(input: StartAttemptInput, guestId: string): Attemp
   ));
   db.exec("BEGIN IMMEDIATE");
   try {
+    if (isGuestRevoked(guestId)) throw new RequestError("Guest history was cleared. Please try again.", 409);
     db.prepare(`
       INSERT INTO attempts
         (id, guest_id, certification_id, mode, status, question_count, duration_seconds, started_at, deadline_at, source_pack_version)
@@ -458,7 +489,7 @@ export function getAttempt(id: string, guestId: string): Attempt {
   const found = db.prepare("SELECT * FROM attempts WHERE id = ? AND guest_id = ?").get(id, guestId) as
     | AttemptRow
     | undefined;
-  if (!found) throw new Error("Attempt not found");
+  if (!found) throw new RequestError("Attempt not found", 404);
   const row = expireIfNeeded(found);
   const questions = (
     db
@@ -496,9 +527,9 @@ export function activeAttempt(guestId: string): Attempt | null {
 
 export function saveResponse(attemptId: string, input: SaveResponseInput, guestId: string): Attempt {
   const attempt = getAttempt(attemptId, guestId);
-  if (attempt.status !== "active") throw new Error("Attempt is no longer active");
+  if (attempt.status !== "active") throw new RequestError("Attempt is no longer active");
   if (!attempt.questions.some((question) => question.id === input.questionId)) {
-    throw new Error("Question is not part of this attempt");
+    throw new RequestError("Question is not part of this attempt");
   }
   db.prepare(`
     INSERT INTO responses
@@ -524,10 +555,10 @@ export function saveResponse(attemptId: string, input: SaveResponseInput, guestI
 export function checkPracticeAnswer(attemptId: string, questionId: string, guestId: string): Attempt {
   const attempt = getAttempt(attemptId, guestId);
   if (attempt.status !== "active" || attempt.mode !== "practice") {
-    throw new Error("Immediate feedback is only available in active practice");
+    throw new RequestError("Immediate feedback is only available in active practice");
   }
   const question = attempt.questions.find((item) => item.id === questionId);
-  if (!question?.response) throw new Error("Answer the question before checking");
+  if (!question?.response) throw new RequestError("Answer the question before checking");
   db.prepare(
     "UPDATE responses SET checked = 1, updated_at = ? WHERE attempt_id = ? AND question_id = ?",
   ).run(new Date().toISOString(), attemptId, questionId);
@@ -546,7 +577,7 @@ export function submitAttempt(id: string, guestId: string): AttemptResult {
 
 export function getResult(id: string, guestId: string): AttemptResult {
   const attempt = getAttempt(id, guestId);
-  if (attempt.status === "active") throw new Error("Submit the attempt first");
+  if (attempt.status === "active") throw new RequestError("Submit the attempt first");
   const rows = db
     .prepare(`
       SELECT aq.snapshot_json, aq.position, aq.scored,

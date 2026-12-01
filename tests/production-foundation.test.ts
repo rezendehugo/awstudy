@@ -3,13 +3,14 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { request as httpRequest, type IncomingMessage } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test, { type TestContext } from "node:test";
 import { applySecurityHeaders, enforceOrigin, enforceRateLimit } from "../server/security.ts";
-import { guestId } from "../server/guest-session.ts";
+import { guestSession } from "../server/guest-session.ts";
 
 function validateGuestProductionConfig(appOrigin?: string) {
   const configUrl = new URL("../server/config.ts", import.meta.url).href;
@@ -81,8 +82,9 @@ test("rate limiter rejects requests beyond a bounded window", () => {
 
 test("guest sessions are secure and origin checks protect mutations", () => {
   const headers = new Map<string, string>();
-  const id = guestId({ headers: {} } as never, { setHeader: (name: string, value: string) => headers.set(name, value) } as never);
-  assert.ok(id.length > 30);
+  const session = guestSession({ headers: {} } as never);
+  session.renewCookie({ setHeader: (name: string, value: string) => headers.set(name, value) } as never);
+  assert.ok(session.id.length > 30);
   assert.match(headers.get("set-cookie") ?? "", /HttpOnly; Secure; SameSite=Lax/);
   assert.throws(() => enforceOrigin({ method: "POST", headers: { origin: "https://untrusted.example" } } as never), /origin is not allowed/i);
 });
@@ -90,12 +92,10 @@ test("guest sessions are secure and origin checks protect mutations", () => {
 test("guest activity renews a valid cookie with the same opaque token", () => {
   const token = "d".repeat(43);
   const headers = new Map<string, string>();
-  const id = guestId(
-    { headers: { cookie: `cloud_cert_lab_guest=${token}` } } as never,
-    { setHeader: (name: string, value: string) => headers.set(name, value) } as never,
-  );
+  const session = guestSession({ headers: { cookie: `cloud_cert_lab_guest=${token}` } } as never);
+  session.renewCookie({ setHeader: (name: string, value: string) => headers.set(name, value) } as never);
 
-  assert.equal(id, createHash("sha256").update(token).digest("base64url"));
+  assert.equal(session.id, createHash("sha256").update(token).digest("base64url"));
   assert.equal(headers.get("set-cookie"), `cloud_cert_lab_guest=${token}; Max-Age=15552000; Path=/; HttpOnly; Secure; SameSite=Lax`);
 });
 
@@ -133,7 +133,8 @@ async function startGuestServer(t: TestContext, databasePath: string, mode = "pr
     exited.then(() => { throw new Error(stderr || "Guest production server exited before listening"); }),
   ]);
 
-  return (path: string, init?: RequestInit) => fetch(`http://127.0.0.1:${address.port}${path}`, init);
+  const origin = `http://127.0.0.1:${address.port}`;
+  return { origin, request: (path: string, init?: RequestInit) => fetch(origin + path, init) };
 }
 
 test("startup removes inactive study history only in production", { timeout: 15_000 }, async (t) => {
@@ -167,7 +168,7 @@ test("startup removes inactive study history only in production", { timeout: 15_
 test("DELETE /api/guest-data expires the cookie and deletes only the current guest's data", { timeout: 15_000 }, async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "aif-guest-route-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const request = await startGuestServer(t, join(directory, "test.db"));
+  const { request } = await startGuestServer(t, join(directory, "test.db"));
   const create = async (cookie: string) => {
     const response = await request("/api/attempts", {
       method: "POST",
@@ -211,7 +212,9 @@ test("DELETE /api/guest-data expires the cookie and deletes only the current gue
   assert.equal(deleted.headers.get("set-cookie"), "cloud_cert_lab_guest=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax");
 
   for (const id of [first, second]) {
-    assert.equal((await request(`/api/attempts/${id}`, { headers: { cookie: current } })).status, 404);
+    const stale = await request(`/api/attempts/${id}`, { headers: { cookie: current } });
+    assert.equal(stale.status, 404);
+    assert.equal(stale.headers.get("set-cookie"), "cloud_cert_lab_guest=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax");
   }
   assert.equal((await request(`/api/attempts/${unrelated}`, { headers: { cookie: other } })).status, 200);
 });
@@ -220,7 +223,7 @@ test("failed guest-data deletion keeps the cookie and returns a generic error", 
   const directory = mkdtempSync(join(tmpdir(), "aif-guest-route-error-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const databasePath = join(directory, "test.db");
-  const request = await startGuestServer(t, databasePath);
+  const { request } = await startGuestServer(t, databasePath);
   const cookie = `cloud_cert_lab_guest=${"c".repeat(43)}`;
   const headers = { cookie, origin: guestAppOrigin, "content-type": "application/json" };
   const attempt = await request("/api/attempts", {
@@ -240,6 +243,72 @@ test("failed guest-data deletion keeps the cookie and returns a generic error", 
   const failed = await request("/api/guest-data", { method: "DELETE", headers });
   assert.equal(failed.status, 500);
   assert.equal(failed.headers.get("set-cookie"), null);
-  assert.deepEqual(await failed.json(), { error: "Could not clear guest study history" });
+  assert.deepEqual(await failed.json(), { error: "Unexpected server error" });
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM attempts").get()?.count, 1);
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM guest_revocations").get()?.count, 0);
+});
+
+test("an attempt upload overlapping deletion cannot recreate history or renew the old cookie", { timeout: 15_000 }, async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-guest-race-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const databasePath = join(directory, "test.db");
+  const { origin, request } = await startGuestServer(t, databasePath);
+  const cookie = `cloud_cert_lab_guest=${"e".repeat(43)}`;
+  const headers = { cookie, origin: guestAppOrigin, "content-type": "application/json" };
+  const payload = JSON.stringify({ mode: "practice", certificationId: "aif-c01", domainIds: [1], questionCount: 10 });
+  const upload = httpRequest(origin + "/api/attempts", {
+    method: "POST",
+    headers: { ...headers, expect: "100-continue", "content-length": Buffer.byteLength(payload) },
+  });
+  t.after(() => { upload.destroy(); });
+  const waiting = once(upload, "continue");
+  const response = once(upload, "response");
+  upload.flushHeaders();
+  await waiting;
+
+  const deleted = await request("/api/guest-data", { method: "DELETE", headers });
+  assert.equal(deleted.status, 200);
+  upload.end(payload);
+  const [late] = await response as [IncomingMessage];
+  late.resume();
+  assert.equal(late.statusCode, 409);
+  assert.deepEqual(late.headers["set-cookie"], ["cloud_cert_lab_guest=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax"]);
+
+  const db = new DatabaseSync(databasePath);
+  t.after(() => db.close());
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM attempts").get()?.count, 0);
+  const fresh = await request("/api/attempts", { method: "POST", headers: { ...headers, cookie: "" }, body: payload });
+  assert.equal(fresh.status, 201);
+  assert.ok(fresh.headers.get("set-cookie")?.includes("Max-Age=15552000"));
+});
+
+test("the API returns safe validation messages and conceals unexpected database failures", { timeout: 15_000 }, async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-api-error-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const databasePath = join(directory, "test.db");
+  const { request } = await startGuestServer(t, databasePath);
+  const headers = { origin: guestAppOrigin, "content-type": "application/json" };
+  const invalid = await request("/api/attempts", {
+    method: "POST", headers, body: JSON.stringify({ mode: "practice", certificationId: "invalid" }),
+  });
+  assert.equal(invalid.status, 400);
+  assert.deepEqual(await invalid.json(), { error: "Unsupported certification" });
+  const malformed = await request("/api/attempts/%zz");
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(await malformed.json(), { error: "Invalid attempt ID" });
+
+  const db = new DatabaseSync(databasePath);
+  t.after(() => db.close());
+  db.exec(`
+    CREATE TRIGGER reject_test_creation BEFORE INSERT ON attempts
+    BEGIN SELECT RAISE(ABORT, 'Attempt not found: internal write diagnostic'); END
+  `);
+
+  const failed = await request("/api/attempts", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ mode: "practice", certificationId: "aif-c01", domainIds: [1], questionCount: 10 }),
+  });
+  assert.equal(failed.status, 500);
+  assert.deepEqual(await failed.json(), { error: "Unexpected server error" });
 });

@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { config } from "./config.ts";
+import { RequestError } from "../shared/request-error.ts";
 
 const windows = new Map<string, { count: number; resetAt: number }>();
 
@@ -16,7 +17,7 @@ export function applySecurityHeaders(res: ServerResponse, privateResponse = fals
 export function enforceOrigin(req: IncomingMessage): void {
   if (req.method === "GET" || req.method === "HEAD") return;
   const origin = req.headers.origin;
-  if (origin !== config.appOrigin) throw new Error("Request origin is not allowed");
+  if (origin !== config.appOrigin) throw new RequestError("Request origin is not allowed");
 }
 
 export function enforceRateLimit(req: IncomingMessage, bucket: string, limit: number, windowMs: number): void {
@@ -29,5 +30,5 @@ export function enforceRateLimit(req: IncomingMessage, bucket: string, limit: nu
   const state = windows.get(key);
   if (!state || state.resetAt <= now) { windows.set(key, { count: 1, resetAt: now + windowMs }); return; }
   state.count += 1;
-  if (state.count > limit) throw new Error("Too many requests; try again later");
+  if (state.count > limit) throw new RequestError("Too many requests; try again later", 429);
 }

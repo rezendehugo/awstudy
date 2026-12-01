@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+import type { StartAttemptInput } from "../shared/types.ts";
 
 test("attempts persist responses and snapshots through submission", async () => {
   const directory = mkdtempSync(join(tmpdir(), "aif-study-"));
@@ -78,4 +79,21 @@ test("retention deletes attempts and dependent rows only after 180 days without 
     const rows = db.prepare(`SELECT attempt_id FROM ${table}`).all();
     assert.deepEqual(rows.map((row) => row.attempt_id), ["recent-response"]);
   }
+});
+
+test("clearing a guest prevents new attempts under its ID across database connections", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-revoked-guest-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  process.env.AIF_DB_PATH = join(directory, "test.db");
+  const database = await import(`../server/database.ts?revocation-writer=${Date.now()}`);
+  database.initializeDatabase();
+  const input: StartAttemptInput = { mode: "practice", certificationId: "aif-c01", domainIds: [1], questionCount: 10 };
+  const clearedGuest = "cleared-guest-hash";
+  database.createAttempt(input, clearedGuest);
+  database.deleteGuestAttempts(clearedGuest);
+
+  const reopened = await import(`../server/database.ts?revocation-reader=${Date.now()}`);
+  assert.throws(() => reopened.createAttempt(input, clearedGuest), /Guest history was cleared/);
+  assert.equal(reopened.activeAttempt(clearedGuest), null);
+  assert.ok(reopened.createAttempt(input, "unrelated-guest-hash").id);
 });

@@ -12,7 +12,9 @@ import {
   getAttempt,
   getResult,
   initializeDatabase,
+  isGuestRevoked,
   listContent,
+  pruneGuestRevocations,
   recentResults,
   saveResponse,
   submitAttempt,
@@ -22,25 +24,32 @@ import {
   validateStartAttempt,
 } from "../shared/validation.ts";
 import { CERTIFICATIONS } from "../shared/constants.ts";
+import { RequestError } from "../shared/request-error.ts";
 import { learnerCertifications, learnerContent, learnerPresentation } from "./learner-bootstrap.ts";
 import { assertProductionConfig, config } from "./config.ts";
 import { applySecurityHeaders, enforceOrigin, enforceRateLimit } from "./security.ts";
-import { existingGuestId, expireGuestCookie, guestId } from "./guest-session.ts";
+import { existingGuestId, expireGuestCookie, guestSession } from "./guest-session.ts";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PORT = Number(process.env.PORT ?? 4173);
 const HOST = process.env.HOST ?? "127.0.0.1";
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 const MAX_BODY_BYTES = config.profile === "core" ? 1_000_000 : 5_000_000;
+const API_ERROR = "Unexpected server error";
 
-function sendJson(res: ServerResponse, status: number, value: unknown): void {
+function sendJson(res: ServerResponse, status: number, value: unknown, session?: ReturnType<typeof guestSession>): void {
+  const body = JSON.stringify(value);
+  if (session) {
+    if (isGuestRevoked(session.id)) expireGuestCookie(res);
+    else if (status < 500) session.renewCookie(res);
+  }
   applySecurityHeaders(res, true);
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
   });
-  res.end(JSON.stringify(value));
+  res.end(body);
 }
 
 async function readBody(req: IncomingMessage): Promise<Buffer> {
@@ -48,7 +57,7 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
   let size = 0;
   for await (const chunk of req) {
     const buffer = Buffer.from(chunk); size += buffer.length;
-    if (size > MAX_BODY_BYTES) throw new Error("Request body is too large");
+    if (size > MAX_BODY_BYTES) throw new RequestError("Request body is too large");
     chunks.push(buffer);
   }
   return Buffer.concat(chunks);
@@ -60,7 +69,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   try {
     return JSON.parse(body.toString("utf8"));
   } catch {
-    throw new Error("Request body must be valid JSON");
+    throw new RequestError("Request body must be valid JSON");
   }
 }
 
@@ -72,8 +81,14 @@ function attemptRoute(pathname: string): {
     /^\/api\/attempts\/([^/]+)(?:\/(response|check|submit|result))?$/,
   );
   if (!match?.[1]) return null;
+  let id: string;
+  try {
+    id = decodeURIComponent(match[1]);
+  } catch {
+    throw new RequestError("Invalid attempt ID");
+  }
   return {
-    id: decodeURIComponent(match[1]),
+    id,
     action: (match[2] as "response" | "check" | "submit" | "result" | undefined) ?? "get",
   };
 }
@@ -82,30 +97,32 @@ async function handleApi(
   req: IncomingMessage,
   res: ServerResponse,
 ): Promise<boolean> {
-  const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+  const url = URL.parse(req.url ?? "/", "http://localhost");
+  if (!url) {
+    sendJson(res, 400, { error: "Invalid request URL" });
+    return true;
+  }
   if (req.method === "GET" && url.pathname === "/health") {
     sendJson(res, 200, { status: "ok" });
     return true;
   }
   if (!url.pathname.startsWith("/api/")) return false;
+  let session: ReturnType<typeof guestSession> | undefined;
+  const respond = (status: number, value: unknown) => sendJson(res, status, value, session);
   try {
     enforceOrigin(req);
     enforceRateLimit(req, "api", 240, 60_000);
     if (req.method === "DELETE" && url.pathname === "/api/guest-data") {
-      try {
-        const visitor = existingGuestId(req);
-        if (visitor) deleteGuestAttempts(visitor);
-      } catch {
-        sendJson(res, 500, { error: "Could not clear guest study history" });
-        return true;
-      }
+      const visitor = existingGuestId(req);
+      if (visitor) deleteGuestAttempts(visitor);
       expireGuestCookie(res);
       sendJson(res, 200, { ok: true });
       return true;
     }
-    const visitor = guestId(req, res);
+    session = guestSession(req);
+    const visitor = session.id;
     if (req.method === "GET" && url.pathname === "/api/bootstrap") {
-      sendJson(res, 200, learnerPresentation({
+      respond(200, learnerPresentation({
         certifications: learnerCertifications(CERTIFICATIONS),
         content: learnerContent(listContent()),
         banks: Object.fromEntries(CERTIFICATIONS.map((certification) => [certification.id, bankStats(certification.id)])),
@@ -117,23 +134,22 @@ async function handleApi(
     if (req.method === "GET" && url.pathname === "/api/learn") {
       const rawCertificationId = url.searchParams.get("certificationId");
       const certificationId = CERTIFICATIONS.find((item) => item.id === rawCertificationId)?.id;
-      if (rawCertificationId && !certificationId) throw new Error("Unsupported certification");
-      sendJson(res, 200, listContent(certificationId));
+      if (rawCertificationId && !certificationId) throw new RequestError("Unsupported certification");
+      respond(200, listContent(certificationId));
       return true;
     }
     if (req.method === "POST" && url.pathname === "/api/attempts") {
-      sendJson(res, 201, createAttempt(validateStartAttempt(await readJson(req)), visitor));
+      respond(201, createAttempt(validateStartAttempt(await readJson(req)), visitor));
       return true;
     }
     const route = attemptRoute(url.pathname);
     if (route) {
       if (req.method === "GET" && route.action === "get") {
-        sendJson(res, 200, getAttempt(route.id, visitor));
+        respond(200, getAttempt(route.id, visitor));
         return true;
       }
       if (req.method === "PUT" && route.action === "response") {
-        sendJson(
-          res,
+        respond(
           200,
           saveResponse(route.id, validateSaveResponse(await readJson(req)), visitor),
         );
@@ -148,25 +164,29 @@ async function handleApi(
           typeof body.questionId === "string"
             ? body.questionId
             : "";
-        if (!questionId) throw new Error("questionId is required");
-        sendJson(res, 200, checkPracticeAnswer(route.id, questionId, visitor));
+        if (!questionId) throw new RequestError("questionId is required");
+        respond(200, checkPracticeAnswer(route.id, questionId, visitor));
         return true;
       }
       if (req.method === "POST" && route.action === "submit") {
-        sendJson(res, 200, submitAttempt(route.id, visitor));
+        respond(200, submitAttempt(route.id, visitor));
         return true;
       }
       if (req.method === "GET" && route.action === "result") {
-        sendJson(res, 200, getResult(route.id, visitor));
+        respond(200, getResult(route.id, visitor));
         return true;
       }
     }
-    sendJson(res, 404, { error: "API route not found" });
+    respond(404, { error: "API route not found" });
     return true;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unexpected error";
-    const status = message.includes("not found") ? 404 : message === "Authentication required" ? 401 : message.includes("Administrator access") ? 403 : message.startsWith("Too many") ? 429 : 400;
-    sendJson(res, status, { error: message });
+    try {
+      if (error instanceof RequestError) respond(error.status, { error: error.message });
+      else respond(500, { error: API_ERROR });
+    } catch {
+      // If the revocation lookup failed, reply without issuing or renewing a token.
+      sendJson(res, 500, { error: API_ERROR });
+    }
     return true;
   }
 }
@@ -198,16 +218,18 @@ function serveProduction(req: IncomingMessage, res: ServerResponse): void {
 
 assertProductionConfig();
 initializeDatabase();
-if (config.mode === "production") {
-  deleteInactiveGuestAttempts();
-  setInterval(() => {
-    try {
-      deleteInactiveGuestAttempts();
-    } catch {
-      console.error("Guest history retention cleanup failed");
-    }
-  }, 60 * 60 * 1000).unref();
+function maintainGuestData(): void {
+  pruneGuestRevocations();
+  if (config.mode === "production") deleteInactiveGuestAttempts();
 }
+maintainGuestData();
+setInterval(() => {
+  try {
+    maintainGuestData();
+  } catch {
+    console.error("Guest history retention cleanup failed");
+  }
+}, 60 * 60 * 1000).unref();
 
 const vite = IS_PRODUCTION
   ? null

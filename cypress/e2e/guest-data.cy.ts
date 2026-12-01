@@ -11,7 +11,9 @@ describe("guest history controls", () => {
       });
       cy.request({ method: "POST", url: "/api/attempts", headers, body });
     });
-    cy.intercept("DELETE", "/api/guest-data").as("clearHistory");
+    let releaseDeletion!: () => void;
+    const pendingDeletion = new Promise<void>((resolve) => { releaseDeletion = resolve; });
+    cy.intercept("DELETE", "/api/guest-data", (request) => pendingDeletion.then(() => request.continue())).as("clearHistory");
     cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
     cy.contains("h1", "Continue where you left off.").should("be.visible");
     cy.get("nav button[aria-label=Results]").click({ force: true }).blur();
@@ -29,10 +31,17 @@ describe("guest history controls", () => {
     cy.contains("button", "Clear study history").should("be.enabled");
     cy.then(() => { confirmed = true; });
     cy.contains("button", "Clear study history").click();
+    cy.contains("button", "Clearing study history…").should("be.disabled");
+    cy.get("button[aria-label='Close about and licenses']").should("be.disabled");
+    cy.get(".about-backdrop").click("topLeft");
+    cy.get("[role=dialog]").should("be.visible");
+    cy.get("main").should("have.attr", "inert");
+    cy.then(() => releaseDeletion());
     cy.wait("@clearHistory").its("response.statusCode").should("eq", 200);
     cy.get("[role=dialog] [role=status]").should("have.text", "Study history cleared.");
     cy.contains("h1", "No completed session yet.").should("be.visible");
     cy.get("button[aria-label='Close about and licenses']").click();
+    cy.get("main").should("not.have.attr", "inert");
     cy.get("nav button[aria-label=Home]").click({ force: true });
     cy.contains("h1", "Ready when you are.").should("be.visible");
   });

@@ -42,6 +42,7 @@ Use approach 1 for v1. Revisit a managed database when actual traffic or account
 - The application states that guest history is tied to the current browser and explains how to clear it.
 - Production mode starts without Supabase or Stripe credentials when billing is disabled.
 - Guest attempt data has a documented retention default of 180 days from the last attempt activity, can be cleared by the visitor, and can be restored from a tested SQLite backup.
+- A cleared guest identifier is revocable: overlapping requests cannot renew its cookie or recreate its study history. Retain only the hashed revocation marker for the maximum remaining cookie lifetime.
 - Portuguese translations preserve question IDs, answer IDs, scoring, provenance, and license attribution. AI translation drafts remain labeled as drafts until human review is recorded.
 - Missing or failed requests do not expose internal exception messages to public clients.
 - No production deploy, remote repository setup, or external account configuration occurs without the exact target and required authorization.

@@ -1,4 +1,5 @@
 import { certificationById } from "../shared/constants.ts";
+import { RequestError } from "../shared/request-error.ts";
 import type { Question, StartAttemptInput } from "../shared/types.ts";
 
 export interface SelectedQuestion { question: Question; scored: boolean }
@@ -54,7 +55,7 @@ export function selectQuestions(
   const domainIds = new Set(input.domainIds ?? certification.domains.map((domain) => domain.id));
   const candidates = shuffle(scoped.filter((question) => domainIds.has(question.domainId)));
   const count = input.questionCount ?? 10;
-  if (candidates.length < count) throw new Error(`Only ${candidates.length} questions match this practice selection`);
+  if (candidates.length < count) throw new RequestError(`Only ${candidates.length} questions match this practice selection`);
   return {
     selected: candidates.slice(0, count).map((question) => ({ question, scored: true })),
     durationSeconds: input.timed ? (input.durationMinutes ?? 30) * 60 : null,

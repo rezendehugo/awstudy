@@ -97,9 +97,14 @@ export function Shell({
 }) {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [clearStatus, setClearStatus] = useState<"pending" | "cleared" | "failed" | null>(null);
+  const clearingHistory = clearStatus === "pending";
   const copy = SHELL_COPY[locale];
   const moodNames = atmosphereLabel[locale];
   const nextAtmosphere = ATMOSPHERES[(ATMOSPHERES.indexOf(atmosphere) + 1) % ATMOSPHERES.length] ?? "day";
+  function closeAbout() {
+    if (!clearingHistory) setAboutOpen(false);
+  }
+
   async function clearHistory() {
     if (!window.confirm(copy.confirmClearHistory)) return;
     setClearStatus("pending");
@@ -113,7 +118,7 @@ export function Shell({
 
   return (
     <div className={`app-shell atmosphere-${atmosphere}${focusMode ? " focus-mode" : ""}`}>
-      <aside className="sidebar">
+      <aside className="sidebar" inert={aboutOpen}>
         <button className="brand" onClick={() => onNavigate("home")} aria-label={locale === "pt-BR" ? "Início do Cloud Certification Lab" : "Cloud Certification Lab home"}>
           <span className="brand-weather" aria-hidden="true">
             <img className="brand-mark" src="/images/cloud-certification-lab-mark.png" alt="" />
@@ -145,7 +150,7 @@ export function Shell({
           </button>
         </div>
       </aside>
-      <main className="main-content">
+      <main className="main-content" inert={aboutOpen}>
         <div className="sky-canvas" aria-hidden="true">
           <span className="sky-haze" /><span className="sky-halo" /><span className="sky-far-clouds" /><span className="sky-cloud-bank" /><span className="sky-cloud-bank-two" /><span className="sky-cloud-drift" /><span className="sky-near-cloud" />
         </div>
@@ -170,14 +175,14 @@ export function Shell({
           <a href="/licenses/aib-c01-source-attribution.txt" target="_blank" rel="noreferrer">{copy.license}</a>
         </footer>
       </main>
-      {aboutOpen && <div className="about-backdrop" role="presentation" onMouseDown={() => setAboutOpen(false)}>
+      {aboutOpen && <div className="about-backdrop" role="presentation" onMouseDown={closeAbout}>
         <section className="about-dialog" role="dialog" aria-modal="true" aria-labelledby="about-title" onMouseDown={(event) => event.stopPropagation()}>
           <div><span className="eyebrow">{copy.aboutEyebrow}</span><h2 id="about-title">{copy.aboutTitle}</h2></div>
-          <button className="about-close" onClick={() => setAboutOpen(false)} aria-label={copy.closeAbout}>×</button>
+          <button className="about-close" autoFocus disabled={clearingHistory} onClick={closeAbout} aria-label={copy.closeAbout}>×</button>
           <p>{copy.aboutBody}</p>
           <div>
-            <button type="button" className="button" disabled={studyActionPending || clearStatus === "pending"} onClick={() => void clearHistory()}>
-              {clearStatus === "pending" ? copy.clearingHistory : copy.clearHistory}
+            <button type="button" className="button" disabled={studyActionPending || clearingHistory} onClick={() => void clearHistory()}>
+              {clearingHistory ? copy.clearingHistory : copy.clearHistory}
             </button>
             <p role="status">{clearStatus === "cleared" ? copy.historyCleared : clearStatus === "failed" ? copy.clearHistoryFailed : null}</p>
           </div>

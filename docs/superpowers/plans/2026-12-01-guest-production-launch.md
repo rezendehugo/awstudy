@@ -42,9 +42,10 @@
 
 **Files:** `server/database.ts`, `server/guest-session.ts`, `server/index.ts`, `src/api.ts`, `src/components/Shell.tsx`, `tests/database.test.ts`, `tests/production-foundation.test.ts`
 
-**Interfaces:** Add database operations to delete all attempts for a hashed guest ID and to remove attempts with no activity in 180 days. Add `DELETE /api/guest-data`; it deletes only the current visitor's data and expires the guest cookie. Expose a confirmation control in the About/privacy surface.
+**Interfaces:** Add database operations to delete all attempts for a hashed guest ID, record a temporary hashed revocation marker, and remove attempts with no activity in 180 days. Add `DELETE /api/guest-data`; it deletes only the current visitor's data and expires the guest cookie. Overlapping requests for a revoked ID cannot renew the cookie or recreate attempts. Unexpected API exceptions return generic 5xx responses; known client validation errors keep their safe messages. Expose a confirmation control in the About/privacy surface.
 
 - [ ] Add failing database and route tests for stale-row deletion, ownership isolation, and cookie expiration.
+- [ ] Add tests proving stale in-flight requests cannot renew a revoked cookie or create attempts, and unexpected API errors do not disclose internal messages.
 - [ ] Implement 180-day inactivity cleanup only in production and the visitor-controlled deletion route.
 - [ ] Add a clear-history control with an explicit confirmation and localized status copy.
 - [ ] Run focused tests and the full unit suite.
@@ -54,7 +55,7 @@
 
 **Files:** `server/index.ts`, `server/security.ts`, `scripts/maintain-db.mjs`, `deploy/EC2-T3-MICRO.md`, `tests/production-foundation.test.ts`
 
-- [ ] Add tests that public API failures return generic 5xx messages and rate limits do not trust spoofed forwarded headers.
+- [ ] Add tests that rate limits do not trust spoofed forwarded headers.
 - [ ] Bound and prune the in-memory rate-limit map; keep forwarded address handling restricted to loopback peers.
 - [ ] Make the health endpoint report only process readiness and avoid exposing runtime details.
 - [ ] Document a stop/checkpoint/backup/restart maintenance sequence and restore verification.

@@ -6,6 +6,7 @@ import type {
   StartAttemptInput,
 } from "./types.ts";
 import { CERTIFICATIONS } from "./constants.ts";
+import { RequestError } from "./request-error.ts";
 
 const DOMAIN_IDS = new Set([1, 2, 3, 4, 5]);
 const QUESTION_TYPES = new Set([
@@ -91,24 +92,24 @@ export function validateBankImport(value: unknown): BankImport {
 }
 
 export function validateStartAttempt(value: unknown): StartAttemptInput {
-  if (!isObject(value)) throw new Error("Invalid attempt settings");
+  if (!isObject(value)) throw new RequestError("Invalid attempt settings");
   if (value.mode !== "practice" && value.mode !== "simulation") {
-    throw new Error("Mode must be practice or simulation");
+    throw new RequestError("Mode must be practice or simulation");
   }
   const certification = CERTIFICATIONS.find((item) => item.id === value.certificationId);
-  if (!certification) throw new Error("Unsupported certification");
+  if (!certification) throw new RequestError("Unsupported certification");
   const certificationId = certification.id;
   if (value.mode === "simulation") return { mode: "simulation", certificationId };
   const questionCount = Number(value.questionCount);
   if (!Number.isInteger(questionCount) || questionCount < 10 || questionCount > certification.examQuestionCount) {
-    throw new Error(`Practice question count must be between 10 and ${certification.examQuestionCount}`);
+    throw new RequestError(`Practice question count must be between 10 and ${certification.examQuestionCount}`);
   }
   if (!Array.isArray(value.domainIds) || value.domainIds.length === 0) {
-    throw new Error("Select at least one domain");
+    throw new RequestError("Select at least one domain");
   }
   const domainIds = value.domainIds.map(Number);
   if (domainIds.some((id) => !certification.domains.some((domain) => domain.id === id))) {
-    throw new Error("Unsupported domain selection");
+    throw new RequestError("Unsupported domain selection");
   }
   const durationMinutes =
     value.timed === true ? Number(value.durationMinutes ?? 30) : undefined;
@@ -116,7 +117,7 @@ export function validateStartAttempt(value: unknown): StartAttemptInput {
     durationMinutes !== undefined &&
     (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 180)
   ) {
-    throw new Error("Duration must be between 1 and 180 minutes");
+    throw new RequestError("Duration must be between 1 and 180 minutes");
   }
   return {
     mode: "practice",
@@ -129,10 +130,13 @@ export function validateStartAttempt(value: unknown): StartAttemptInput {
 }
 
 export function validateSaveResponse(value: unknown): SaveResponseInput {
-  if (!isObject(value)) throw new Error("Invalid response");
-  const questionId = requireString(value.questionId, "questionId");
+  if (!isObject(value)) throw new RequestError("Invalid response");
+  const questionId = value.questionId;
+  if (typeof questionId !== "string" || questionId.trim() === "") {
+    throw new RequestError("questionId must be a non-empty string");
+  }
   if (value.response !== null && !Array.isArray(value.response) && !isObject(value.response)) {
-    throw new Error("Response must be a selection, order, or mapping");
+    throw new RequestError("Response must be a selection, order, or mapping");
   }
   const confidence =
     value.confidence === "low" ||
