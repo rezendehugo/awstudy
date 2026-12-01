@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { DomainId } from "../../shared/types.ts";
 import type { StudyLocale } from "../../shared/types.ts";
 import type { LearnerCertification, LearnerContentSection } from "../api.ts";
-import { localizedDomainName } from "../localization/content.pt-BR.ts";
+import { hasLocalizedContentSection, localizedDomainName } from "../localization/content.pt-BR.ts";
 
 const COPY = {
   en: {
@@ -46,11 +46,8 @@ export function LearnView({
   const section = scoped.find((item) => item.domainId === effectiveSelected);
   const domain = certification.domains.find((item) => item.id === effectiveSelected);
   if (!section || !domain) return null;
-  const localized = locale === "pt-BR" && (
-    ["domain-1-foundations", "domain-2-genai", "domain-3-fm-applications", "domain-4-responsible-ai", "domain-5-security"].includes(section.id)
-    || section.id.startsWith("clf-c02-domain-")
-  );
-  const sectionLanguage = localized ? "pt-BR" : "en";
+  const sectionLanguage = locale === "pt-BR" && hasLocalizedContentSection(section) ? "pt-BR" : "en";
+  const domainTitle = locale === "pt-BR" ? localizedDomainName(certification.id, domain.id, domain.title) : domain.title;
   const theory = section.theory ?? [];
   return (
     <div className="page" lang={locale}>
@@ -62,20 +59,21 @@ export function LearnView({
           : `${certification.id === "aif-c01" ? copy.aifSubtitle : certification.id === "aib-c01" ? copy.aibSubtitle : copy.clfSubtitle} organized for ${certification.shortName} preparation.`}</p>
       </header>
       <div className="domain-tabs" role="tablist" aria-label={copy.domains}>
-        {certification.domains.map((item) => (
-          <button
-            key={item.id}
-            id={`domain-tab-${item.id}`}
-            role="tab"
-            aria-selected={item.id === effectiveSelected}
-            aria-controls={`domain-panel-${item.id}`}
-            onClick={() => { setSelected(item.id); onSelectedDomainChange(item.id); }}
-          >
-            <span className="domain-tab-title" lang={localizedDomainName(certification.id, item.id, item.title) === item.title ? "en" : "pt-BR"}>
-              {locale === "pt-BR" ? localizedDomainName(certification.id, item.id, item.title) : item.title}
-            </span>
-          </button>
-        ))}
+        {certification.domains.map((item) => {
+          const title = locale === "pt-BR" ? localizedDomainName(certification.id, item.id, item.title) : item.title;
+          return (
+            <button
+              key={item.id}
+              id={`domain-tab-${item.id}`}
+              role="tab"
+              aria-selected={item.id === effectiveSelected}
+              aria-controls={`domain-panel-${item.id}`}
+              onClick={() => { setSelected(item.id); onSelectedDomainChange(item.id); }}
+            >
+              <span className="domain-tab-title" lang={title === item.title ? "en" : locale}>{title}</span>
+            </button>
+          );
+        })}
       </div>
       <article className="lesson" id={`domain-panel-${effectiveSelected}`} role="tabpanel" aria-labelledby={`domain-tab-${effectiveSelected}`}>
         <div className="lesson-title">
@@ -110,9 +108,9 @@ export function LearnView({
               <span className="eyebrow">{copy.notes}</span>
               <h3>{copy.theoryHeading}</h3>
             </div>
-            <nav aria-label={`${localizedDomainName(certification.id, domain.id, domain.title)} ${copy.theorySections}`}>
+            <nav lang={locale} aria-label={`${domainTitle} ${copy.theorySections}`}>
               {theory.map((item, index) => (
-                <a key={item.id} href={`#${item.id}`}>
+                <a key={item.id} href={`#${item.id}`} lang={sectionLanguage}>
                   {index + 1}. {item.title}
                 </a>
               ))}

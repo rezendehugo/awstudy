@@ -590,28 +590,34 @@ export function localizedDomainSummary(certificationId: string, domainId: number
   return localizedDomainSummaries[`${certificationId}:${domainId}`] ?? fallback;
 }
 
-export function localizeContentSection(section: LearnerContentSection, locale: "en" | "pt-BR"): LearnerContentSection {
-  if (locale !== "pt-BR") return section;
-  if (section.id === "domain-1-foundations") return { ...section, ...AI_FOUNDATIONS_PT_BR };
-  if (section.id === "domain-2-genai") return { ...section, ...GENAI_PT_BR };
-  if (section.id === "domain-3-fm-applications") return { ...section, ...FM_APPLICATIONS_PT_BR };
-  if (section.id === "domain-4-responsible-ai") return { ...section, ...RESPONSIBLE_AI_PT_BR };
-  if (section.id === "domain-5-security") return { ...section, ...SECURITY_GOVERNANCE_PT_BR };
+function localizedContentCopy(section: LearnerContentSection): DomainContentCopy | undefined {
+  if (section.id === "domain-1-foundations") return AI_FOUNDATIONS_PT_BR;
+  if (section.id === "domain-2-genai") return GENAI_PT_BR;
+  if (section.id === "domain-3-fm-applications") return FM_APPLICATIONS_PT_BR;
+  if (section.id === "domain-4-responsible-ai") return RESPONSIBLE_AI_PT_BR;
+  if (section.id === "domain-5-security") return SECURITY_GOVERNANCE_PT_BR;
   if (section.certificationId === "aib-c01") {
     const lesson = AIB_LESSONS_PT_BR[section.id];
     if (lesson) {
       return {
-        ...section,
         ...lesson,
         title: localizedDomainName(section.certificationId, section.domainId, section.title),
         overview: localizedDomainSummary(section.certificationId, section.domainId, section.overview),
       };
     }
   }
-  if (section.certificationId === "clf-c02" && CLF_PT_BR[section.domainId]) {
-    return { ...section, ...CLF_PT_BR[section.domainId] };
-  }
-  return section;
+  if (section.certificationId === "clf-c02") return CLF_PT_BR[section.domainId];
+  return undefined;
+}
+
+export function hasLocalizedContentSection(section: LearnerContentSection): boolean {
+  return localizedContentCopy(section) !== undefined;
+}
+
+export function localizeContentSection(section: LearnerContentSection, locale: "en" | "pt-BR"): LearnerContentSection {
+  if (locale !== "pt-BR") return section;
+  const copy = localizedContentCopy(section);
+  return copy ? { ...section, ...copy } : section;
 }
 
 export function localizeContentSections(sections: LearnerContentSection[], locale: "en" | "pt-BR"): LearnerContentSection[] {

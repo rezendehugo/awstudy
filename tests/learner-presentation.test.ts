@@ -6,12 +6,14 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
+import { AIB_CONTENT } from "../server/aib-content.ts";
 import { AIF_V11_QUESTIONS } from "../server/aif-v11-questions.ts";
 import { learnerCertifications, learnerContent, learnerCoverage, learnerPresentation } from "../server/learner-bootstrap.ts";
 import { SEEDED_QUESTIONS } from "../server/questions.ts";
-import { CERTIFICATIONS } from "../shared/constants.ts";
+import { CERTIFICATIONS, certificationById } from "../shared/constants.ts";
 import type { ContentSection, ObjectiveCoverage } from "../shared/types.ts";
 import type { BootstrapData } from "../src/api.ts";
+import { localizeContentSections } from "../src/localization/content.pt-BR.ts";
 
 const forbiddenPresentationCopy = /\bv\d+(?:\.\d+)+\b|guide version|publication date|verification date|\bDomain\s+\d+\b|\bObjective\s+\d+(?:\.\d+)*\b/i;
 
@@ -52,18 +54,21 @@ test("learner navigation contains only the five study destinations", () => {
   assert.doesNotMatch(shell, /sidebar-note|guideVersion|verifiedAt/);
 });
 
-test("guest home renders three equivalent certification buttons in English and Portuguese", async () => {
-  // The Node test runner strips TypeScript types but does not transform JSX.
-  const homeUrl = new URL("../src/components/HomeView.tsx", import.meta.url);
-  const loader = registerHooks({
+// The Node test runner strips TypeScript types but does not transform JSX.
+function jsxLoader(componentUrl: URL) {
+  return registerHooks({
     load(url, context, nextLoad) {
-      if (url !== homeUrl.href) return nextLoad(url, context);
-      const { outputText } = ts.transpileModule(readFileSync(homeUrl, "utf8"), {
+      if (url !== componentUrl.href) return nextLoad(url, context);
+      const { outputText } = ts.transpileModule(readFileSync(componentUrl, "utf8"), {
         compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext },
       });
       return { format: "module", source: outputText, shortCircuit: true };
     },
   });
+}
+
+test("guest home renders three equivalent certification buttons in English and Portuguese", async () => {
+  const loader = jsxLoader(new URL("../src/components/HomeView.tsx", import.meta.url));
   const { HomeView } = await import("../src/components/HomeView.tsx").finally(() => loader.deregister());
   const data: BootstrapData = {
     certifications: learnerCertifications(CERTIFICATIONS),
@@ -92,5 +97,52 @@ test("guest home renders three equivalent certification buttons in English and P
     }
     assert.match(html, locale === "en" ? /Choose a certification/ : /Escolha uma certificação/);
     assert.match(html, locale === "en" ? /this browser.*Clear study history/ : /a este navegador.*Apagar histórico de estudo/);
+  }
+});
+
+
+test("AIB-C01 lessons identify the language of the copy they render", async (t) => {
+  const loader = jsxLoader(new URL("../src/components/LearnView.tsx", import.meta.url));
+  const { LearnView } = await import("../src/components/LearnView.tsx").finally(() => loader.deregister());
+  const certification = certificationById("aib-c01");
+  const source = learnerContent(AIB_CONTENT);
+  const cases = [
+    {
+      locale: "pt-BR", title: "Fundamentos e letramento em IA",
+      unit: "Conceitos de IA para o contexto de negócios",
+      navLabel: "Fundamentos e letramento em IA seções teóricas",
+      sectionLang: "pt-BR", content: localizeContentSections(source, "pt-BR"),
+    },
+    {
+      locale: "en", title: "AI Fundamentals and Literacy",
+      unit: "AI concepts in business language",
+      navLabel: "AI Fundamentals and Literacy theory sections",
+      sectionLang: "en", content: localizeContentSections(source, "en"),
+    },
+    {
+      locale: "pt-BR", title: "AI Fundamentals and Literacy",
+      unit: "AI concepts in business language",
+      navLabel: "Fundamentos e letramento em IA seções teóricas",
+      sectionLang: "en", content: source.map((section) => ({ ...section, id: `${section.id}-untranslated` })),
+    },
+  ] as const;
+
+  for (const { locale, title, unit, navLabel, sectionLang, content } of cases) {
+    const html = renderToStaticMarkup(createElement(LearnView, {
+      content, certification, locale, onSelectedDomainChange() {},
+    }));
+    const tabTitle = locale === "pt-BR" ? "Fundamentos e letramento em IA" : "AI Fundamentals and Literacy";
+    await t.test(`${locale} tab labels with ${sectionLang} lesson copy`, () => {
+      assert.ok(html.includes(`<span class="domain-tab-title" lang="${locale}">${tabTitle}</span>`));
+    });
+    await t.test(`${locale} section text with ${sectionLang} lesson copy`, () => {
+      assert.ok(html.includes(`<h2 lang="${sectionLang}">${title}</h2>`));
+      assert.ok(html.includes(`id="aib-c01-1-1" class="theory-card" lang="${sectionLang}">`));
+      assert.ok(html.includes(`<h3>${unit}</h3>`));
+    });
+    await t.test(`${locale} theory navigation with ${sectionLang} lesson copy`, () => {
+      assert.match(html, new RegExp(`<nav(?=[^>]*lang="${locale}")(?=[^>]*aria-label="${navLabel}")[^>]*>`));
+      assert.match(html, new RegExp(`<a(?=[^>]*lang="${sectionLang}")(?=[^>]*href="#aib-c01-1-1")[^>]*>1\\. ${unit}</a>`));
+    });
   }
 });
