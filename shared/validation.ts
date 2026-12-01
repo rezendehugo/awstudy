@@ -91,6 +91,10 @@ export function validateBankImport(value: unknown): BankImport {
   return { version: 1, questions };
 }
 
+function numberFromInput(value: unknown): number {
+  return typeof value === "number" || typeof value === "string" ? Number(value) : NaN;
+}
+
 export function validateStartAttempt(value: unknown): StartAttemptInput {
   if (!isObject(value)) throw new RequestError("Invalid attempt settings");
   if (value.mode !== "practice" && value.mode !== "simulation") {
@@ -100,19 +104,19 @@ export function validateStartAttempt(value: unknown): StartAttemptInput {
   if (!certification) throw new RequestError("Unsupported certification");
   const certificationId = certification.id;
   if (value.mode === "simulation") return { mode: "simulation", certificationId };
-  const questionCount = Number(value.questionCount);
+  const questionCount = numberFromInput(value.questionCount);
   if (!Number.isInteger(questionCount) || questionCount < 10 || questionCount > certification.examQuestionCount) {
     throw new RequestError(`Practice question count must be between 10 and ${certification.examQuestionCount}`);
   }
   if (!Array.isArray(value.domainIds) || value.domainIds.length === 0) {
     throw new RequestError("Select at least one domain");
   }
-  const domainIds = value.domainIds.map(Number);
+  const domainIds = value.domainIds.map(numberFromInput);
   if (domainIds.some((id) => !certification.domains.some((domain) => domain.id === id))) {
     throw new RequestError("Unsupported domain selection");
   }
   const durationMinutes =
-    value.timed === true ? Number(value.durationMinutes ?? 30) : undefined;
+    value.timed === true ? numberFromInput(value.durationMinutes ?? 30) : undefined;
   if (
     durationMinutes !== undefined &&
     (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 180)

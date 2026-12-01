@@ -39,9 +39,9 @@ const API_ERROR = "Unexpected server error";
 
 function sendJson(res: ServerResponse, status: number, value: unknown, session?: ReturnType<typeof guestSession>): void {
   const body = JSON.stringify(value);
-  if (session) {
-    if (isGuestRevoked(session.id)) expireGuestCookie(res);
-    else if (status < 500) session.renewCookie(res);
+  // A stale response could overwrite or clear a new cookie issued after deletion.
+  if (session && status < 500 && !isGuestRevoked(session.id)) {
+    session.renewCookie(res);
   }
   applySecurityHeaders(res, true);
   res.writeHead(status, {

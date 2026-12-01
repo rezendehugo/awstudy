@@ -214,7 +214,7 @@ test("DELETE /api/guest-data expires the cookie and deletes only the current gue
   for (const id of [first, second]) {
     const stale = await request(`/api/attempts/${id}`, { headers: { cookie: current } });
     assert.equal(stale.status, 404);
-    assert.equal(stale.headers.get("set-cookie"), "cloud_cert_lab_guest=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax");
+    assert.equal(stale.headers.get("set-cookie"), null);
   }
   assert.equal((await request(`/api/attempts/${unrelated}`, { headers: { cookie: other } })).status, 200);
 });
@@ -248,7 +248,7 @@ test("failed guest-data deletion keeps the cookie and returns a generic error", 
   assert.equal(db.prepare("SELECT COUNT(*) AS count FROM guest_revocations").get()?.count, 0);
 });
 
-test("an attempt upload overlapping deletion cannot recreate history or renew the old cookie", { timeout: 15_000 }, async (t) => {
+test("an attempt upload overlapping deletion cannot recreate history or clobber a new guest cookie", { timeout: 15_000 }, async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "aif-guest-race-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const databasePath = join(directory, "test.db");
@@ -268,18 +268,26 @@ test("an attempt upload overlapping deletion cannot recreate history or renew th
 
   const deleted = await request("/api/guest-data", { method: "DELETE", headers });
   assert.equal(deleted.status, 200);
+  assert.match(deleted.headers.get("set-cookie") ?? "", /Max-Age=0/);
+  const fresh = await request("/api/attempts", { method: "POST", headers: { ...headers, cookie: "" }, body: payload });
+  assert.equal(fresh.status, 201);
+  const newCookie = fresh.headers.get("set-cookie");
+  assert.match(newCookie ?? "", /Max-Age=15552000/);
+  const newCookiePair = newCookie?.split(";")[0];
+  assert.ok(newCookiePair && newCookiePair !== cookie);
+  const freshAttempt = await fresh.json();
+
   upload.end(payload);
   const [late] = await response as [IncomingMessage];
   late.resume();
   assert.equal(late.statusCode, 409);
-  assert.deepEqual(late.headers["set-cookie"], ["cloud_cert_lab_guest=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax"]);
+  assert.equal(late.headers["set-cookie"], undefined);
 
   const db = new DatabaseSync(databasePath);
   t.after(() => db.close());
-  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM attempts").get()?.count, 0);
-  const fresh = await request("/api/attempts", { method: "POST", headers: { ...headers, cookie: "" }, body: payload });
-  assert.equal(fresh.status, 201);
-  assert.ok(fresh.headers.get("set-cookie")?.includes("Max-Age=15552000"));
+  assert.deepEqual(db.prepare("SELECT id FROM attempts").all().map((row) => row.id), [freshAttempt.id]);
+  const resumed = await request(`/api/attempts/${freshAttempt.id}`, { headers: { cookie: newCookiePair } });
+  assert.equal(resumed.status, 200);
 });
 
 test("the API returns safe validation messages and conceals unexpected database failures", { timeout: 15_000 }, async (t) => {
@@ -311,4 +319,31 @@ test("the API returns safe validation messages and conceals unexpected database 
   });
   assert.equal(failed.status, 500);
   assert.deepEqual(await failed.json(), { error: "Unexpected server error" });
+});
+
+test("attempt settings reject object coercion and accept numeric strings", { timeout: 15_000 }, async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-attempt-numeric-settings-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const { request } = await startGuestServer(t, join(directory, "test.db"));
+  const headers = { origin: guestAppOrigin, "content-type": "application/json" };
+  const valid = { mode: "practice", certificationId: "aif-c01", domainIds: ["1"], questionCount: "10", timed: true, durationMinutes: "15" };
+  const start = (settings: unknown) => request("/api/attempts", { method: "POST", headers, body: JSON.stringify(settings) });
+  const malformed = { toString: 0, valueOf: 0 };
+  const cases = [
+    { field: "questionCount", value: malformed, message: "Practice question count must be between 10 and 65" },
+    { field: "domainIds", value: [malformed], message: "Unsupported domain selection" },
+    { field: "durationMinutes", value: malformed, message: "Duration must be between 1 and 180 minutes" },
+  ];
+  for (const { field, value, message } of cases) {
+    await t.test(field, async () => {
+      const invalid = await start({ ...valid, [field]: value });
+      assert.equal(invalid.status, 400);
+      assert.deepEqual(await invalid.json(), { error: message });
+    });
+  }
+  const accepted = await start(valid);
+  assert.equal(accepted.status, 201);
+  const attempt = await accepted.json();
+  assert.equal(attempt.questionCount, 10);
+  assert.equal(attempt.durationSeconds, 900);
 });
