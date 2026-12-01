@@ -136,6 +136,41 @@ describe("overview visual and accessibility gate", () => {
     });
   }
 
+  it("keeps both keyboard focus ring colors on a hovered study action at night", () => {
+    visit("night");
+    cy.contains("button.certification-card", "CLF-C02").focus();
+    cy.press(Cypress.Keyboard.Keys.SPACE);
+    cy.focused().should("have.class", "study-overview-heading");
+
+    const practiceAction = () => cy.get(".jump-back-grid").contains("button", "Practice");
+    practiceAction().then(($button) => {
+      const button = $button[0];
+      button.scrollIntoView({ block: "center" });
+      const { fromElViewport: { x, y } } = Cypress.dom.getElementCoordinatesByPosition(button);
+      const iframe = window.top!.document.querySelector<HTMLIFrameElement>("#aut-iframes-container iframe")!;
+      const frame = iframe.getBoundingClientRect();
+      // Move the native pointer because dispatched DOM events do not set CSS :hover.
+      return Cypress.automation("remote:debugger:protocol", {
+        command: "Input.dispatchMouseEvent",
+        params: {
+          type: "mouseMoved",
+          x: frame.left + x * frame.width / iframe.clientWidth,
+          y: frame.top + y * frame.height / iframe.clientHeight,
+        },
+      });
+    });
+    practiceAction().should(($button) => expect($button[0].matches(":hover")).to.equal(true));
+
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should("contain.text", "Practice").should(($button) => {
+      const button = $button[0];
+      expect(button.matches(".jump-back-grid button:hover:focus-visible")).to.equal(true);
+      const { outlineColor, boxShadow } = getComputedStyle(button);
+      expect(outlineColor).to.equal("rgb(15, 38, 58)");
+      expect(boxShadow).to.include("rgb(255, 255, 255)");
+    });
+  });
+
   it("practices the result's certification and domain when another track is selected", () => {
     const origin = new URL(Cypress.config("baseUrl") as string).origin;
     const input = { mode: "practice", certificationId: "clf-c02", domainIds: [1], questionCount: 10, timed: false };
