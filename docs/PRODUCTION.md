@@ -1,48 +1,45 @@
 # Production operations
 
-Production is intentionally fail-closed. Set `APP_MODE=production`; startup then
-requires an explicit origin and Supabase credentials. Billing additionally
-requires `BILLING_ENABLED=true` and all Stripe test-mode values. Never enable
-live-mode Stripe keys until every launch gate below is signed off.
+The v1 public beta uses guest sessions and SQLite. Accounts, OAuth, and billing
+are disabled. Set `BILLING_ENABLED=false` and leave Supabase and Stripe credentials
+unset.
 
 ## Environments
 
-Use separate Supabase projects, Stripe modes/configurations, secrets, OAuth
-callbacks, and domains for development, staging, and production. Create the
-Supabase project in São Paulo when available. Apply migrations through CI and
-never edit production tables manually.
+Set `APP_MODE=production` and set `APP_ORIGIN` to the public HTTPS origin
+served by the TLS proxy. Use the browser's origin format, such as
+`https://study.example.com`, with no path or trailing slash. Production startup
+rejects a missing or invalid HTTPS origin.
+
+Bind Node to `HOST=127.0.0.1` and direct the TLS proxy to `127.0.0.1:4173`.
+Use separate origins and SQLite databases for staging and production.
 
 ## Release sequence
 
 1. Run lint, typecheck, tests, build, dependency audit, and secret scan.
-2. Apply migrations to staging and verify row-level security with two unrelated users.
-3. Exercise Google and magic-link login, checkout, webhook replay, cancellation,
-   account export/deletion, practice, simulation, refresh, and timeout.
-4. Restore the latest backup into an isolated project and record the result.
-5. Deploy the immutable build; smoke-test public and authenticated routes.
-6. Monitor errors, latency, authentication, checkout, webhook failures, database
-   capacity, and backup status.
+2. Verify that staging starts in production mode with guest-only configuration.
+3. Exercise guest practice, simulation, refresh, and timeout over HTTPS. Check
+   that separate browsers see only their own history.
+4. Restore the latest SQLite backup to an isolated location and record the result.
+5. Deploy the immutable build and smoke-test the public guest routes over HTTPS.
+6. Monitor errors, latency, database capacity, and backup status.
 
 ## Service objectives and alerts
 
 - Monthly availability: 99.5%.
-- Brazil p95 private API reads: below 500 ms.
+- Brazil p95 guest API reads: below 500 ms.
 - Critical alert acknowledgement: within one business day.
-- Page immediately on sustained 5xx errors, failed billing webhooks, authentication
-  outage, database exhaustion, or failed backups.
+- Page immediately on sustained 5xx errors, database exhaustion, or failed backups.
 
 ## Launch blockers
 
-- Merchant eligibility and Brazilian tax/fiscal handling confirmed.
-- Controller identity, privacy contact, Terms, Privacy Notice, refund/cancellation
-  policy, retention schedule, and vendor agreements approved.
-- Stripe live mode remains disabled until the blockers are recorded as complete.
+- Controller identity, privacy contact, Terms, Privacy Notice, retention schedule,
+  and vendor agreements approved.
 - Public build contains no purchased-EPUB text or secrets.
 
 ## Backup and incident response
 
-Use managed daily backups plus point-in-time recovery where the selected plan
-supports it. Test restoration before launch and quarterly. For an incident:
-detect, contain, preserve evidence, rotate affected credentials, assess user and
-LGPD impact, notify qualified legal/privacy contacts, recover, and document the
-post-incident corrective work.
+Take daily SQLite backups and test restoration before launch and quarterly.
+For an incident, detect, contain, preserve evidence, rotate affected
+credentials, assess user and LGPD impact, notify qualified legal/privacy
+contacts, recover, and document the post-incident corrective work.

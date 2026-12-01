@@ -1,9 +1,53 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import { applySecurityHeaders, enforceOrigin, enforceRateLimit } from "../server/security.ts";
 import { guestId } from "../server/guest-session.ts";
+
+function validateGuestProductionConfig(appOrigin?: string) {
+  const configUrl = new URL("../server/config.ts", import.meta.url).href;
+  const result = spawnSync(process.execPath, [
+    "--input-type=module",
+    "--eval",
+    `import { assertProductionConfig } from ${JSON.stringify(configUrl)}; assertProductionConfig();`,
+  ], {
+    env: {
+      NODE_ENV: "production",
+      APP_MODE: "production",
+      BILLING_ENABLED: "false",
+      ...(appOrigin === undefined ? {} : { APP_ORIGIN: appOrigin }),
+    },
+    encoding: "utf8",
+  });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  return result;
+}
+
+test("guest production accepts an HTTPS origin without account or billing credentials", () => {
+  const result = validateGuestProductionConfig("https://study.example:8443");
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("guest production requires an explicit APP_ORIGIN", () => {
+  const result = validateGuestProductionConfig();
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Production configuration is incomplete: APP_ORIGIN\r?\n/);
+});
+
+test("guest production rejects an HTTP APP_ORIGIN", () => {
+  const result = validateGuestProductionConfig("http://study.example");
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /APP_ORIGIN must be a valid HTTPS origin/);
+});
+
+test("guest production rejects an HTTPS URL with a path", () => {
+  const result = validateGuestProductionConfig("https://study.example/practice");
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /APP_ORIGIN must be a valid HTTPS origin/);
+});
 
 test("production migration enables ownership and row-level security", () => {
   const sql = readFileSync(resolve("supabase/migrations/202608030001_production_foundation.sql"), "utf8");
