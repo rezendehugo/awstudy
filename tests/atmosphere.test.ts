@@ -17,8 +17,9 @@ test("focus preference and atmospheric shell preserve a distraction-free session
   assert.match(shell, /sky-haze.*sky-halo.*sky-far-clouds.*sky-cloud-bank.*sky-cloud-bank-two.*sky-cloud-drift.*sky-near-cloud/s);
   assert.match(shell, /atmosphere-\$\{atmosphere\}/);
   assert.match(shell, /atmosphere-toggle/);
-  assert.match(shell, /cert-toggle/);
-  assert.match(shell, /CertificationIcon/);
+  assert.match(shell, /certification: "Certification"/);
+  assert.match(shell, /<select aria-label=\{copy.certification\} value=\{certificationId\} onChange=\{.*onCertificationChange/s);
+  assert.match(shell, /certifications\.map\(.*<option.*value=\{item\.id\}>\{item\.shortName\}/s);
   assert.match(shell, /Switch to/);
   assert.match(shell, /AtmosphereIcon/);
   assert.match(shell, /<footer className="app-footer">/);

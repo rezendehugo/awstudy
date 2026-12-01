@@ -178,6 +178,13 @@ export function App() {
     }
   }
 
+  function selectCertification(id: CertificationId) {
+    if (id === certificationId) return;
+    setCertificationId(id);
+    setLearnDomainId(undefined);
+    setPracticeDomainIds(undefined);
+  }
+
   async function clearHistory() {
     await api.clearGuestData();
     historyRevision.current += 1;
@@ -208,7 +215,7 @@ export function App() {
   }
 
   return (
-    <Shell view={view} onNavigate={setView} certifications={data.certifications} certificationId={certificationId} onCertificationChange={setCertificationId} focusMode={focusMode} onFocusModeChange={setFocusMode} atmosphere={atmosphere} onAtmosphereChange={setAtmosphere} locale={locale} onLocaleChange={changeLocale} onClearHistory={clearHistory} studyActionPending={busy}>
+    <Shell view={view} onNavigate={setView} certifications={data.certifications} certificationId={certificationId} onCertificationChange={selectCertification} focusMode={focusMode} onFocusModeChange={setFocusMode} atmosphere={atmosphere} onAtmosphereChange={setAtmosphere} locale={locale} onLocaleChange={changeLocale} onClearHistory={clearHistory} studyActionPending={busy}>
       {error && (
         <div className="error-banner" role="alert">
           <span>{error}</span>
@@ -223,6 +230,7 @@ export function App() {
           onNavigate={setView}
           onLearn={(domainId) => { setLearnDomainId(domainId); setView("learn"); }}
           onResume={(active) => setAttempt(active)}
+          onSelectCertification={selectCertification}
         />
       )}
       {view === "learn" && (

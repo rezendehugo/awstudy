@@ -1,13 +1,25 @@
-import type { Attempt, AttemptResult, CertificationId, DomainId } from "../../shared/types.ts";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
+import type { Attempt, AttemptResult, CertificationId, DomainId, StudyLocale } from "../../shared/types.ts";
 import type { BootstrapData } from "../api.ts";
 import type { View } from "./Shell.tsx";
-import type { StudyLocale } from "../../shared/types.ts";
 import { localizedDomainName, localizedDomainSummary } from "../localization/content.pt-BR.ts";
+
+const CERTIFICATION_CHOICES: CertificationId[] = ["clf-c02", "aif-c01", "aib-c01"];
 
 const HOME_COPY = {
   en: {
-    preparation: "preparation", continue: "Continue where you left off.", ready: "Ready when you are.",
-    intro: "Learn the material, practice what needs attention, and build calm exam-day confidence.",
+    preparation: "AWS certification study", continue: "Continue where you left off.", ready: "Ready when you are.",
+    intro: "Study for AWS certifications for free. Explore lessons, practice with explanations, and try a timed exam simulation. No account needed.",
+    choose: "Choose a certification",
+    summaries: {
+      "clf-c02": "Cloud concepts, core AWS services, security, and pricing.",
+      "aif-c01": "AI and machine learning fundamentals, generative AI, and responsible use.",
+      "aib-c01": "AI strategy, business value, governance, and organizational readiness.",
+    },
+    path: "A sample study path",
+    steps: ["Read a lesson on one exam topic.", "Practice that topic with feedback.", "Review your results to plan your next session."],
+    independence: "Independent study material. No affiliation with or endorsement by Amazon Web Services.",
+    history: "Your guest study history is tied to this browser. To delete it, open About & licenses and choose Clear study history.",
     continueSession: "Continue your session", simulation: "Exam simulation", practiceSession: "Practice session",
     saved: "questions · progress saved", resume: "Resume", nextActivity: "Choose your next study activity",
     practice: "Practice", practiceBody: "Build confidence one question at a time", fullSimulation: "Full simulation",
@@ -20,8 +32,18 @@ const HOME_COPY = {
     readiness: ["Strong readiness signal", "Developing toward readiness", "Review recommended"],
   },
   "pt-BR": {
-    preparation: "Preparação", continue: "Continue de onde parou.", ready: "Pronto para começar?",
-    intro: "Aprenda o conteúdo, pratique o que precisa de atenção e ganhe confiança para o dia da prova.",
+    preparation: "Estudo para certificações AWS", continue: "Continue de onde parou.", ready: "Pronto para começar?",
+    intro: "Estude de graça para certificações AWS. Explore as lições, pratique com questões comentadas e faça um simulado cronometrado. Você pode começar sem criar uma conta.",
+    choose: "Escolha uma certificação",
+    summaries: {
+      "clf-c02": "Conceitos de nuvem, principais serviços da AWS, segurança e preços.",
+      "aif-c01": "Fundamentos de IA e aprendizado de máquina, IA generativa e uso responsável.",
+      "aib-c01": "Estratégia de IA, valor para o negócio, governança e preparo da organização.",
+    },
+    path: "Um exemplo de roteiro de estudo",
+    steps: ["Leia uma lição sobre um tema da prova.", "Pratique o tema com questões comentadas.", "Revise seus resultados para planejar a próxima sessão."],
+    independence: "Material de estudo independente. Sem vínculo ou endosso da Amazon Web Services.",
+    history: "Seu histórico de estudo como visitante fica vinculado a este navegador. Para excluí-lo, abra Sobre e licenças e escolha Apagar histórico de estudo.",
     continueSession: "Continue sua sessão", simulation: "Simulado", practiceSession: "Sessão de prática",
     saved: "questões · progresso salvo", resume: "Retomar", nextActivity: "Escolha sua próxima atividade de estudo",
     practice: "Praticar", practiceBody: "Ganhe confiança, uma questão por vez", fullSimulation: "Simulado completo",
@@ -40,6 +62,7 @@ export function HomeView({
   onNavigate,
   onLearn,
   onResume,
+  onSelectCertification,
   certificationId,
   locale,
 }: {
@@ -47,19 +70,39 @@ export function HomeView({
   onNavigate: (view: View) => void;
   onLearn: (domainId?: DomainId) => void;
   onResume: (attempt: Attempt) => void;
+  onSelectCertification: (id: CertificationId) => void;
   certificationId: CertificationId;
   locale: StudyLocale;
 }) {
   const copy = HOME_COPY[locale];
   const certification = data.certifications.find((item) => item.id === certificationId)!;
+  const choices = CERTIFICATION_CHOICES.flatMap((id) => data.certifications.filter((item) => item.id === id));
+  const overviewHeading = useRef<HTMLHeadingElement>(null);
+  const focusOverview = useRef(false);
   const bank = data.banks[certificationId];
   const latest = data.recentResults.find((item) => item.certificationId === certificationId);
   const weather = studyWeather(data.activeAttempt, latest, locale);
+
+  useLayoutEffect(() => {
+    if (!focusOverview.current) return;
+    focusOverview.current = false;
+    overviewHeading.current?.focus();
+  }, [certificationId]);
+
+  function selectCertification(id: CertificationId) {
+    if (id === certificationId) {
+      overviewHeading.current?.focus();
+    } else {
+      focusOverview.current = true;
+    }
+    onSelectCertification(id);
+  }
+
   return (
     <div className="page">
       <header className="home-intro">
         <div className="hero-copy">
-          <span className="eyebrow">{locale === "pt-BR" ? `${copy.preparation} para ${certification.shortName}` : `${certification.shortName} ${copy.preparation}`}</span>
+          <span className="eyebrow">{copy.preparation}</span>
           <h1>{data.activeAttempt ? copy.continue : copy.ready}</h1>
           <p>{copy.intro}</p>
         </div>
@@ -82,13 +125,40 @@ export function HomeView({
         </section>
       )}
 
-      {!data.activeAttempt && (
-        <section className="jump-back-grid" aria-label={copy.nextActivity}>
-          <button onClick={() => onNavigate("practice")}><span>{copy.practice}</span><strong>{copy.practiceBody}</strong></button>
-          <button onClick={() => onNavigate("simulation")}><span>{copy.fullSimulation}</span><strong>{copy.simulationBody}</strong></button>
-          <button onClick={() => onNavigate("results")}><span>{copy.review}</span><strong>{copy.reviewBody}</strong></button>
-        </section>
-      )}
+      <section className="certification-chooser" aria-labelledby="certification-chooser-title">
+        <h2 id="certification-chooser-title">{copy.choose}</h2>
+        <div className="certification-grid">
+          {choices.map((choice) => (
+            <button type="button" className="certification-card" key={choice.id} onClick={() => selectCertification(choice.id)}>
+              <span className="certification-code">{choice.shortName}</span>
+              <strong lang="en">{choice.name}</strong>
+              <span className="certification-summary">{copy.summaries[choice.id]}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="home-study-guide" aria-labelledby="study-path-title">
+        <div>
+          <h2 id="study-path-title">{copy.path}</h2>
+          <ol>
+            {copy.steps.map((step) => <li key={step}>{step}</li>)}
+          </ol>
+        </div>
+        <div className="home-disclosures">
+          <p>{copy.independence}</p>
+          <p>{copy.history}</p>
+        </div>
+      </section>
+
+      <h2 className="study-overview-heading" ref={overviewHeading} tabIndex={-1}>
+        {locale === "pt-BR" ? `${copy.overview} — ${certification.shortName}` : `${certification.shortName} study overview`}
+      </h2>
+      <section className="jump-back-grid" aria-label={copy.nextActivity}>
+        <button onClick={() => onNavigate("practice")}><span>{copy.practice}</span><strong>{copy.practiceBody}</strong></button>
+        <button onClick={() => onNavigate("simulation")}><span>{copy.fullSimulation}</span><strong>{copy.simulationBody}</strong></button>
+        <button onClick={() => onNavigate("results")}><span>{copy.review}</span><strong>{copy.reviewBody}</strong></button>
+      </section>
 
       <section className="metric-grid" aria-label={copy.overview}>
         <article className="metric">
@@ -124,7 +194,7 @@ export function HomeView({
               key={domain.id}
               className="domain-card"
               onClick={() => onLearn(domain.id)}
-              style={{ "--domain-color": domain.color } as React.CSSProperties}
+              style={{ "--domain-color": domain.color } as CSSProperties}
             >
               <strong>{locale === "pt-BR" ? localizedDomainName(certification.id, domain.id, domain.title) : domain.title}</strong>
               <p lang={locale === "pt-BR" ? "pt-BR" : undefined}>{locale === "pt-BR" ? localizedDomainSummary(certification.id, domain.id, domain.summary) : domain.summary}</p>

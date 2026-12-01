@@ -3,6 +3,7 @@ type Overview = "Home" | "Learn" | "Practice" | "Simulation" | "Results";
 
 const views: Overview[] = ["Home", "Learn", "Practice", "Simulation", "Results"];
 const atmospheres: Atmosphere[] = ["day", "dusk", "night"];
+const languageSelect = '.main-toolbar select:has(option[value="pt-BR"])';
 
 function visit(atmosphere: Atmosphere, focusMode = false) {
   cy.visit("/", {
@@ -45,6 +46,7 @@ function checkNightReadingSurfaces() {
   const selectors = [
     ".lesson", ".lesson-layout aside", ".theory-card > header", ".theory-copy p", ".theory-key-points",
     ".callout", ".metric", ".domain-card", ".jump-back-grid button", ".setup-card", ".result-hero",
+    ".certification-card", ".certification-summary", ".home-disclosures p",
   ].join(", ");
   cy.get("body").then(($body) => {
     Cypress.$($body).find(selectors).filter(":visible").each((_, element) => {
@@ -74,15 +76,48 @@ function checkAccessibility() {
 }
 
 describe("overview visual and accessibility gate", () => {
+  for (const [id, code, firstDomain] of [
+    ["clf-c02", "CLF-C02", "Cloud Concepts"],
+    ["aif-c01", "AIF-C01", "Fundamentals of AI and ML"],
+    ["aib-c01", "AIB-C01", "AI Fundamentals and Literacy"],
+  ]) {
+    it(`opens the ${code} guest study overview by keyboard`, () => {
+      cy.viewport(390, 844);
+      visit("day");
+      cy.document().its("documentElement.scrollWidth").should("be.lte", 390);
+      cy.get(".certification-card").should("have.length", 3).then(($cards) => {
+        const bounds = Array.from($cards, (card) => card.getBoundingClientRect());
+        expect(new Set(bounds.map(({ width, left }) => `${width} ${left}`)).size).to.equal(1);
+        expect(bounds[1].top).to.be.greaterThan(bounds[0].bottom);
+        expect(bounds[2].top).to.be.greaterThan(bounds[1].bottom);
+      });
+
+      cy.contains("button.certification-card", code).focus();
+      cy.press(Cypress.Keyboard.Keys.SPACE);
+      cy.focused().should("match", "h2").and("contain.text", code);
+      cy.get('select[aria-label="Certification"]').should("have.value", id);
+      cy.get(".domain-card").first().should("contain.text", firstDomain);
+      cy.get(".jump-back-grid").contains("button", "Practice").click();
+      cy.contains("h1", "Shape a focused retrieval session.").should("be.visible");
+      cy.get(".check-card").first().should("contain.text", firstDomain);
+      cy.get('select[aria-label="Certification"]').should("have.value", id);
+    });
+  }
+
   it("keeps English as the default and offers persistent Portuguese throughout the app", () => {
     cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
     cy.get("html").should("have.attr", "lang", "en");
-    cy.get(".locale-toggle select").should("have.value", "en");
+    cy.get(languageSelect).should("have.value", "en");
     cy.contains("h1", "Ready when you are.").should("be.visible");
+    cy.get(".certification-card").should("have.length", 3).then(($cards) => {
+      const bounds = Array.from($cards, (card) => card.getBoundingClientRect());
+      expect(new Set(bounds.map(({ top, height }) => `${top} ${height}`)).size).to.equal(1);
+      expect(Math.max(...bounds.map(({ width }) => width)) - Math.min(...bounds.map(({ width }) => width))).to.be.lessThan(1);
+    });
 
-    cy.get(".locale-toggle select").select("pt-BR");
+    cy.get(languageSelect).select("pt-BR");
     cy.get("html").should("have.attr", "lang", "pt-BR");
-    cy.get(".locale-toggle select").should("have.value", "pt-BR");
+    cy.get(languageSelect).should("have.value", "pt-BR");
     cy.contains("h1", "Pronto para começar?").should("be.visible");
     cy.get(".app-shell").should("have.length", 1);
     cy.get(".sidebar").should("have.length", 1);
@@ -93,6 +128,9 @@ describe("overview visual and accessibility gate", () => {
     cy.get("main > .page").should("have.length", 1);
     cy.get("main > [lang='en']").should("not.exist");
     cy.get(".domain-card p[lang='pt-BR']").first().should("contain.text", "Termos fundamentais de IA");
+    cy.get(".certification-chooser").should("contain.text", "Escolha uma certificação");
+    cy.get(".certification-card").should("have.length", 3);
+    cy.get(".home-disclosures").should("contain.text", "a este navegador").and("contain.text", "Apagar histórico de estudo");
     cy.get(".locale-preview-notice").should("contain.text", "tradução automática opcional").and("contain.text", "não passaram por revisão humana");
     cy.contains("button", "Aprender").click({ force: true });
     cy.get(".app-shell").should("have.length", 1);
@@ -126,8 +164,8 @@ describe("overview visual and accessibility gate", () => {
     cy.viewport(1440, 900);
     cy.reload();
     cy.get("html").should("have.attr", "lang", "pt-BR");
-    cy.get(".locale-toggle select").should("have.value", "pt-BR");
-    cy.get(".locale-toggle select").select("en");
+    cy.get(languageSelect).should("have.value", "pt-BR");
+    cy.get(languageSelect).select("en");
     cy.contains("button", "Home").click({ force: true });
     cy.contains("h1", "Ready when you are.").should("be.visible");
   });
@@ -317,7 +355,7 @@ describe("overview visual and accessibility gate", () => {
     };
     cy.intercept("POST", "/api/attempts", { statusCode: 201, body: attempt }).as("startImportedClfAttempt");
     cy.visit("/?canary=pt-BR", { onBeforeLoad(window) { window.localStorage.clear(); } });
-    cy.get('button[aria-label^="AWS Certified AI Practitioner"]').click();
+    cy.get('select[aria-label="Certificação"]').select("clf-c02");
     cy.contains("button", "Praticar").click({ force: true });
     cy.get(".button.primary.large").click({ force: true });
     cy.wait("@startImportedClfAttempt");
@@ -347,7 +385,7 @@ describe("overview visual and accessibility gate", () => {
     };
     cy.intercept("POST", "/api/attempts", { statusCode: 201, body: attempt }).as("startMultiRegionAttempt");
     cy.visit("/?canary=pt-BR", { onBeforeLoad(window) { window.localStorage.clear(); } });
-    cy.get('button[aria-label^="AWS Certified AI Practitioner"]').click();
+    cy.get('select[aria-label="Certificação"]').select("clf-c02");
     cy.contains("button", "Praticar").click({ force: true });
     cy.get(".button.primary.large").click({ force: true });
     cy.wait("@startMultiRegionAttempt");
@@ -403,7 +441,7 @@ describe("overview visual and accessibility gate", () => {
     };
     cy.intercept("POST", "/api/attempts", { statusCode: 201, body: attempt }).as("startCliCredentialsAttempt");
     cy.visit("/?canary=pt-BR", { onBeforeLoad(window) { window.localStorage.clear(); } });
-    cy.get('button[aria-label^="AWS Certified AI Practitioner"]').click();
+    cy.get('select[aria-label="Certificação"]').select("clf-c02");
     cy.contains("button", "Praticar").click({ force: true });
     cy.get(".button.primary.large").click({ force: true });
     cy.wait("@startCliCredentialsAttempt");
@@ -458,7 +496,7 @@ describe("overview visual and accessibility gate", () => {
     };
     cy.intercept("POST", "/api/attempts", { statusCode: 201, body: clfAttempt }).as("startSpotAttempt");
     cy.visit("/?canary=pt-BR", { onBeforeLoad(window) { window.localStorage.clear(); } });
-    cy.get('button[aria-label^="AWS Certified AI Practitioner"]').click();
+    cy.get('select[aria-label="Certificação"]').select("clf-c02");
     cy.contains("button", "Praticar").click({ force: true });
     cy.get(".button.primary.large").click({ force: true });
     cy.wait("@startSpotAttempt");
@@ -530,7 +568,7 @@ describe("overview visual and accessibility gate", () => {
 
   it("shows all CLF-C02 learning outlines in Portuguese with the PT-BR canary", () => {
     cy.visit("/?canary=pt-BR", { onBeforeLoad(window) { window.localStorage.clear(); } });
-    cy.get('button[aria-label^="AWS Certified AI Practitioner"]').click();
+    cy.get('select[aria-label="Certificação"]').select("clf-c02");
     cy.contains("button", "Aprender").click({ force: true });
     const titles = ["Conceitos de nuvem", "Segurança e conformidade", "Tecnologia e serviços de nuvem", "Faturamento, preços e suporte"];
     titles.forEach((title, index) => {
@@ -631,7 +669,7 @@ describe("overview visual and accessibility gate", () => {
     cy.wait("@submitFormats");
     cy.contains("h1", "Boa base para sua primeira tentativa.").should("be.visible");
     cy.contains("button", "Baixar relatório de estudo").click();
-    cy.readFile("cypress/downloads/aif-c01-study-report-ptbr-for-pt-BR.md").should("contain", "# Relatório de estudo").and("contain", "## Desempenho por tema").and("not.contain", "answer key");
+    cy.readFile(`${Cypress.config("downloadsFolder")}/aif-c01-study-report-ptbr-for-pt-BR.md`).should("contain", "# Relatório de estudo").and("contain", "## Desempenho por tema").and("not.contain", "answer key");
     checkAccessibility();
   });
 
@@ -661,11 +699,14 @@ describe("overview visual and accessibility gate", () => {
     }
   });
 
-  it("the icon controls explain their selected and next state", () => {
+  it("the toolbar controls explain the selected certification and next atmosphere", () => {
     visit("night");
-    cy.get('button[aria-label^="AWS Certified AI Practitioner"]').should("have.attr", "title").and("contain", "CLF-C02");
-    cy.get('button[aria-label^="AWS Certified AI Practitioner"]').click();
-    cy.get('button[aria-label^="AWS Certified Cloud Practitioner"]').should("have.attr", "title").and("contain", "AIF-C01");
+    cy.get('select[aria-label="Certification"]').should("have.value", "aif-c01");
+    cy.get('select[aria-label="Certification"] option').then(($options) => {
+      expect(Array.from($options, (option) => option.textContent)).to.have.members(["AIF-C01", "CLF-C02", "AIB-C01"]);
+    });
+    cy.get('select[aria-label="Certification"]').select("clf-c02").should("have.value", "clf-c02");
+    cy.get(".study-overview-heading").should("contain.text", "CLF-C02");
     cy.get('button[aria-label^="Atmosphere:"]').should("have.attr", "title").and("match", /switch to Day/i);
   });
 
@@ -676,7 +717,7 @@ describe("overview visual and accessibility gate", () => {
       cy.contains("button", view).click({ force: true });
       cy.get("main").should("be.visible");
       cy.get("html").should("have.attr", "lang", "pt-BR");
-      cy.get(".locale-toggle select").should("have.value", "pt-BR");
+      cy.get(languageSelect).should("have.value", "pt-BR");
       checkAccessibility();
     });
   });
