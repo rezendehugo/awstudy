@@ -41,6 +41,7 @@ dist/
 # typescript
 next-env.d.ts
 /dist/
+/.worktrees/
 /.wrangler/
 /outputs/
 /work/
