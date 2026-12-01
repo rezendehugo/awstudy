@@ -29,6 +29,12 @@ try {
       if (check.length !== 1 || check[0]?.integrity_check !== "ok") {
         throw new Error("SQLite backup failed integrity verification");
       }
+      const attempts = restored.prepare("PRAGMA main.table_list('attempts')").get();
+      const columns = restored.prepare("PRAGMA main.table_info('attempts')").all();
+      const columnNames = new Set(columns.map(({ name }) => name));
+      if (attempts?.type !== "table" || !["id", "guest_id", "started_at"].every((name) => columnNames.has(name))) {
+        throw new Error("SQLite backup is missing the study attempts schema");
+      }
     } finally {
       restored.close();
     }

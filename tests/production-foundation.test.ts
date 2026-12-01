@@ -80,9 +80,9 @@ test("rate limiter rejects requests beyond a bounded window", () => {
   assert.throws(() => enforceRateLimit(request as never, "test", 1, 60_000), /Too many requests/);
 });
 
-function useRateLimit(remoteAddress: string, bucket: string, forwarded?: string) {
+function useRateLimit(remoteAddress: string, bucket: string, forwarded?: string, limit = 1) {
   const headers = forwarded ? { "x-forwarded-for": forwarded } : {};
-  enforceRateLimit({ socket: { remoteAddress }, headers } as IncomingMessage, bucket, 1, 60_000);
+  enforceRateLimit({ socket: { remoteAddress }, headers } as IncomingMessage, bucket, limit, 60_000);
 }
 
 test("rate limiting uses the socket peer for direct requests", () => {
@@ -97,25 +97,28 @@ test("rate limiting uses the client address supplied by the loopback proxy", () 
   useRateLimit("127.0.0.1", "proxy", "198.51.100.1, 192.0.2.2");
 });
 
-test("rate limiting bounds active windows and reclaims space when idle windows expire", (t) => {
+test("rate limiting admits fresh clients at capacity while bounding tracked windows", (t) => {
   let now = Date.now() + 3_600_000;
   t.mock.method(Date, "now", () => now);
-  useRateLimit("2001:db8::1", "capacity");
+  const visit = (client: string, limit = 1) => useRateLimit(client, "capacity", undefined, limit);
+  const earliestExpiry = "2001:db8::1";
+  const oldestUse = "2001:db8::2";
+  visit(earliestExpiry, 2);
   now += 1;
-  for (let index = 0; index < 4095; index += 1) {
-    useRateLimit(`2001:db8:1::${index.toString(16)}`, "capacity");
+  visit(oldestUse);
+  for (let index = 0; index < 4094; index += 1) {
+    visit(`2001:db8:1::${index.toString(16)}`);
   }
-  const tryNewClient = () => useRateLimit("2001:db8::2", "capacity");
-  assert.throws(tryNewClient, /Too many requests/);
-  assert.throws(() => useRateLimit("2001:db8::1", "capacity"), /Too many requests/);
+  visit(earliestExpiry, 2);
 
   now += 59_999;
-  tryNewClient();
-  assert.throws(() => useRateLimit("2001:db8:1::1", "capacity"), /Too many requests/);
-  assert.throws(() => useRateLimit("2001:db8::3", "capacity"), /Too many requests/);
+  visit("2001:db8::3");
+  assert.throws(() => visit(oldestUse), /Too many requests/);
 
-  now += 1;
-  useRateLimit("2001:db8::3", "capacity");
+  visit("2001:db8::4");
+  assert.throws(() => visit("2001:db8::4"), /Too many requests/);
+  assert.throws(() => visit("2001:db8::3"), /Too many requests/);
+  visit(oldestUse);
 });
 
 test("guest sessions are secure and origin checks protect mutations", () => {
@@ -231,7 +234,11 @@ test("database maintenance produces a private standalone copy of the SQLite data
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const databasePath = join(directory, "test.db");
   const source = new DatabaseSync(databasePath);
-  source.exec("PRAGMA journal_mode = WAL; CREATE TABLE items(value); INSERT INTO items VALUES ('saved');");
+  source.exec(`
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE attempts(id TEXT PRIMARY KEY, guest_id TEXT NOT NULL, started_at TEXT NOT NULL);
+    INSERT INTO attempts VALUES ('saved', 'fixture', '2026-01-01T00:00:00Z');
+  `);
   source.close();
   chmodSync(databasePath, 0o644);
 
@@ -242,7 +249,30 @@ test("database maintenance produces a private standalone copy of the SQLite data
   const restored = new DatabaseSync(backupPath, { readOnly: true });
   t.after(() => restored.close());
   assert.equal(restored.prepare("PRAGMA integrity_check").get()?.integrity_check, "ok");
-  assert.equal(restored.prepare("SELECT value FROM items").get()?.value, "saved");
+  assert.equal(restored.prepare("SELECT id FROM attempts").get()?.id, "saved");
+});
+
+test("database maintenance publishes only backups with the study attempts schema", async (t) => {
+  const fixtures = [
+    { name: "empty database", sql: "" },
+    { name: "unrelated database", sql: "CREATE TABLE inventory(item TEXT)" },
+    { name: "unrelated attempts table", sql: "CREATE TABLE attempts(description TEXT)" },
+  ];
+  for (const { name, sql } of fixtures) {
+    await t.test(name, (t) => {
+      const directory = mkdtempSync(join(tmpdir(), "aif-backup-incorrect-"));
+      t.after(() => rmSync(directory, { recursive: true, force: true }));
+      const databasePath = join(directory, "test.db");
+      const source = new DatabaseSync(databasePath);
+      source.exec(sql);
+      source.close();
+
+      const result = runDatabaseMaintenance(databasePath);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /SQLite backup is missing the study attempts schema/);
+      assert.deepEqual(readdirSync(directory), ["test.db"]);
+    });
+  }
 });
 
 test("startup removes inactive study history only in production", { timeout: 15_000 }, async (t) => {

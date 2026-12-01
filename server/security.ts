@@ -43,15 +43,19 @@ export function enforceRateLimit(req: IncomingMessage, bucket: string, limit: nu
   }
 
   const state = windows.get(key);
-  if (state && state.count < limit) {
+  if (state) {
+    if (state.count >= limit) throw new RequestError("Too many requests; try again later", 429);
     state.count += 1;
+    // Prioritize windows for clients that are still making allowed requests.
+    windows.delete(key);
+    windows.set(key, state);
     return;
   }
-  if (!state && windows.size < MAX_RATE_LIMIT_WINDOWS) {
-    const resetAt = now + windowMs;
-    windows.set(key, { count: 1, resetAt });
-    nextWindowExpiry = Math.min(nextWindowExpiry, resetAt);
-    return;
+  if (windows.size === MAX_RATE_LIMIT_WINDOWS) {
+    const leastRecentlyUsed = windows.keys().next().value;
+    if (leastRecentlyUsed !== undefined) windows.delete(leastRecentlyUsed);
   }
-  throw new RequestError("Too many requests; try again later", 429);
+  const resetAt = now + windowMs;
+  windows.set(key, { count: 1, resetAt });
+  nextWindowExpiry = Math.min(nextWindowExpiry, resetAt);
 }

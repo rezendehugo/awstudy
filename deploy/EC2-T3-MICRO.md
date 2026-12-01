@@ -67,10 +67,11 @@ sudo systemctl stop aws-study-lab && (
 ```
 
 Use the deployed `AIF_DB_PATH` if it differs. The script truncates the WAL,
-creates a standalone SQLite backup, and checks its integrity before printing
-the backup path. A missing database, a blocked checkpoint, or a failed
-integrity check exits with an error. Confirm health after restarting, then
-store the verified backup in private backup storage.
+creates a standalone SQLite backup, and verifies its integrity and study
+attempts schema before printing the backup path. A missing database, a
+blocked checkpoint, or a verification failure exits with an error. Confirm
+health after restarting, then store the verified backup in private backup
+storage.
 
 ## Verify an isolated restore
 
