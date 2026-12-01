@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts scripts/*.test.mjs",
     "scan:secrets": "node scripts/scan-secrets.mjs",
-    "audit:dependencies": "npm audit --audit-level=high --ignore-scripts",
+    "audit:dependencies": "npm audit --package-lock-only --include=dev --audit-level=high --ignore-scripts",
     "e2e": "node scripts/run-cypress.mjs",
     "labs:setup": "sh python/bootstrap.sh",
     "labs:test": "for lab in linear-regression classification-metrics decision-tree kmeans anomaly-threshold recommendation neural-forward image-filter embeddings attention diffusion rag-retrieval; do python3 python/labs.py $lab >/dev/null || exit 1; done",

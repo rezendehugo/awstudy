@@ -19,8 +19,8 @@ jobs:
         with:
           python-version: "3.13.13"
       - run: npm run scan:secrets
-      - run: npm ci --no-audit
       - run: npm run audit:dependencies
+      - run: npm ci --no-audit
       - run: npm run typecheck
       - run: npm test
       - run: npm run lint

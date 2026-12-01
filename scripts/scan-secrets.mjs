@@ -10,8 +10,14 @@ const patterns = [
   ["OpenAI API key", /\bsk-[A-Za-z0-9_-]{20,}\b/],
   ["PEM private key", /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/],
 ];
-const assignment = /^\s*(?:export\s+)?(?:AWS_SECRET_ACCESS_KEY|AWS_SESSION_TOKEN|STRIPE_SECRET_KEY|STRIPE_WEBHOOK_SECRET|SUPABASE_SERVICE_ROLE_KEY|SUPABASE_ANON_KEY|OPENAI_API_KEY|GITHUB_TOKEN|GH_TOKEN)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^"'#\s]+))/;
-const placeholder = /^(?:<[^>]*>|\$\{[^}]*\}|\$[A-Z_][A-Z0-9_]*|\{\{.*\}\})$/i;
+const credentialNames = new Set([
+  "awsaccesskeyid", "awssecretaccesskey", "awssessiontoken",
+  "stripesecretkey", "stripewebhooksecret", "supabaseservicerolekey", "supabaseanonkey",
+  "openaiapikey", "githubtoken", "ghtoken", "clabtranslationapitoken",
+]);
+const quotedAssignments = /(?:^|[^\w$])([A-Za-z_]\w*)["']?\]?\s*[:=]\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\x60((?:\\.|[^\x60\\])*)\x60)/g;
+const bareAssignment = /^\s*(?:export\s+)?([A-Za-z_]\w*)\s*[:=]\s*([^"'\x60\s#;,{}\[\]]+)\s*(?:#.*)?$/;
+const placeholder = /^(?:<[^>]*>|\$\{[^}]*\}|\$[A-Z_][A-Z0-9_]*|\$?\{\{.*\}\})$/i;
 
 function git(args, cwd) {
   return execFileSync("git", args, {
@@ -25,25 +31,30 @@ function gitPaths(args, cwd) {
   return git(args, cwd).toString("utf8").split("\0").filter(Boolean);
 }
 
-function matchSecret(text) {
-  for (const [kind, pattern] of patterns) {
-    const match = pattern.exec(text);
-    if (match) return { kind, value: match[0] };
+function containsCredentialAssignment(line) {
+  function isCredential(name, value) {
+    const normalizedName = name.replaceAll("_", "").toLowerCase();
+    const literal = value.trim();
+    return credentialNames.has(normalizedName) && literal !== "" && !placeholder.test(literal);
   }
-  const match = assignment.exec(text);
-  const value = (match?.[1] ?? match?.[2] ?? match?.[3])?.trim();
-  if (value && !placeholder.test(value)) return { kind: "credential assignment", value };
+
+  for (const [, name, doubleQuoted, singleQuoted, backtickQuoted] of line.matchAll(quotedAssignments)) {
+    if (isCredential(name, doubleQuoted ?? singleQuoted ?? backtickQuoted)) return true;
+  }
+  const bare = bareAssignment.exec(line);
+  return bare ? isCredential(bare[1], bare[2]) : false;
 }
 
-function scanFile(path, contents) {
+function scanFile(fileId, contents) {
   if (!contents || contents.subarray(0, 8000).includes(0)) return [];
   const findings = [];
   const lines = contents.toString("utf8").split(/\r?\n/);
   for (const [index, line] of lines.entries()) {
-    const match = matchSecret(line);
-    if (!match) continue;
-    const filename = path.includes(match.value) || matchSecret(path) ? "[path redacted]" : path;
-    findings.push(`${JSON.stringify(filename)}:${index + 1}: ${match.kind}`);
+    const location = `file #${fileId}:${index + 1}`;
+    for (const [kind, pattern] of patterns) {
+      if (pattern.test(line)) findings.push(`${location}: ${kind}`);
+    }
+    if (containsCredentialAssignment(line)) findings.push(`${location}: credential assignment`);
   }
   return findings;
 }
@@ -52,18 +63,19 @@ function scanRepository() {
   const root = realpathSync(git(["rev-parse", "--show-toplevel"]).toString("utf8").replace(/\r?\n$/, ""));
   const paths = new Set(gitPaths(["ls-files", "-z", "--cached", "--others", "--exclude-standard"], root));
   const staged = gitPaths(["diff", "--cached", "--name-only", "--diff-filter=ACMRT", "--no-renames", "--ignore-submodules=all", "-z"], root);
+  const fileIds = new Map([...new Set([...paths, ...staged])].sort().map((path, index) => [path, index + 1]));
   const findings = new Map();
 
   for (const path of paths) {
     const absolute = join(root, path);
     const file = lstatSync(absolute, { throwIfNoEntry: false });
     if (!file?.isFile() || file.size > maxFileBytes || !realpathSync(absolute).startsWith(root + sep)) continue;
-    for (const finding of scanFile(path, readFileSync(absolute))) findings.set(finding, "");
+    for (const finding of scanFile(fileIds.get(path), readFileSync(absolute))) findings.set(finding, "");
   }
   for (const path of staged) {
     const object = `:${path}`;
     if (Number(git(["cat-file", "-s", object], root)) > maxFileBytes) continue;
-    for (const finding of scanFile(path, git(["cat-file", "blob", object], root))) {
+    for (const finding of scanFile(fileIds.get(path), git(["cat-file", "blob", object], root))) {
       if (!findings.has(finding)) findings.set(finding, " (staged)");
     }
   }

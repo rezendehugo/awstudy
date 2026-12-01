@@ -18,8 +18,8 @@ Run the same checks as CI with Node.js 24 and the workflow's Python version:
 
 ```sh
 npm run scan:secrets
-npm ci --no-audit
 npm run audit:dependencies
+npm ci --no-audit
 npm run typecheck
 npm test
 npm run lint
@@ -32,13 +32,16 @@ npm run translation:test
 - `scan:secrets` runs locally without dependencies or network access. It checks
   tracked and unignored files in the worktree and changed staged files for common
   AWS, GitHub, Stripe, and OpenAI credential formats, PEM private keys, and
-  literal assignments to known credential variables. It reports the rule, path,
-  and line number. It skips Git history, ignored untracked files, worktree
+  literal assignments to known credential variables in source and configuration.
+  It reports the rule, line number, and a file number. To resolve the number
+  privately, sort and deduplicate the NUL-separated output of
+  `git ls-files -z --cached --others --exclude-standard` and count from 1.
+  Logs omit filenames and values. The scan skips Git history, ignored untracked files, worktree
   symlinks, binary files, and files larger than 8 MiB. Review undetected formats,
   deployment configuration, and the release archive separately.
-- `audit:dependencies` submits the locked npm package names and versions,
-  including development and transitive dependencies, to the configured npm
-  registry. It exits nonzero when the registry reports a high or critical
+- `audit:dependencies` submits locked npm package names and versions to the
+  configured npm registry before installation. It includes development and
+  transitive dependencies. It exits nonzero when the registry reports a high or critical
   advisory or when the audit cannot complete. Review lower-severity findings and
   dependencies outside npm separately.
 

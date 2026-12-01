@@ -26,6 +26,11 @@ test("secret scanner accepts clean tracked and unignored source", (t) => {
   writeFileSync(join(cwd, "ignored.env"), fakeAccessKey);
   writeFileSync(join(cwd, "tracked.env"), "APP_MODE=production\nSTRIPE_SECRET_KEY=\n");
   writeFileSync(join(cwd, "notes.md"), "A clean untracked source file\n");
+  writeFileSync(join(cwd, "references.js"), [
+    "const githubToken = process.env.GITHUB_TOKEN;",
+    "process.env.CLAB_TRANSLATION_API_TOKEN = runtimeValue;",
+    'const config = { GITHUB_TOKEN: "${GITHUB_TOKEN}" };',
+  ].join("\n"));
   execFileSync("git", ["add", "tracked.env", ".gitignore"], { cwd });
 
   const result = scan(cwd);
@@ -46,9 +51,9 @@ test("secret scanner rejects synthetic credentials without disclosing their valu
 
   const result = scan(cwd);
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /fixture\.env"?\s*:\s*2.*AWS access key/);
-  assert.match(result.stderr, /fixture\.env"?\s*:\s*3.*credential assignment/);
-  assert.match(result.stderr, /fixture\.env"?\s*:\s*4.*private key/);
+  assert.match(result.stderr, /file #\d+:2: AWS access key/);
+  assert.match(result.stderr, /file #\d+:3: credential assignment/);
+  assert.match(result.stderr, /file #\d+:4: PEM private key/);
   for (const value of [fakeAccessKey, fakeServiceRole, fakePrivateKey]) {
     assert.ok(!(result.stdout + result.stderr).includes(value));
   }
@@ -63,6 +68,46 @@ test("secret scanner inspects staged contents separately from the worktree", (t)
 
   const result = scan(cwd);
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /staged\.env"?\s*:\s*1.*AWS access key/);
+  assert.match(result.stderr, /file #\d+:1: AWS access key ID \(staged\)/);
   assert.ok(!(result.stdout + result.stderr).includes(fakeAccessKey));
+});
+
+test("secret scanner detects opaque credentials in JS, JSON, YAML and translation settings", async (t) => {
+  const secret = ["opaque", "synthetic", "no-service"].join("-");
+  const fixtures = [
+    ["declaration.js", `const stripeSecretKey = "${secret}";`],
+    ["dot.js", `process.env.SUPABASE_SERVICE_ROLE_KEY = '${secret}';`],
+    ["bracket.js", `process.env["GITHUB_TOKEN"] = "${secret}";`],
+    ["object.json", `{"AWS_SECRET_ACCESS_KEY": "${secret}"}`],
+    ["quoted.yml", `  OPENAI_API_KEY: "${secret}"`],
+    ["plain.yml", `  SUPABASE_ANON_KEY: ${secret} # comment`],
+    ["settings.env", `CLAB_TRANSLATION_API_TOKEN=${secret}`],
+  ];
+  for (const [filename, contents] of fixtures) {
+    await t.test(filename, (t) => {
+      const cwd = createRepository(t);
+      writeFileSync(join(cwd, filename), contents);
+      const result = scan(cwd);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /credential assignment/);
+      assert.equal((result.stdout + result.stderr).includes(secret), false);
+    });
+  }
+});
+
+test("secret scanner redacts filenames even when multiple values match on one line", (t) => {
+  const cwd = createRepository(t);
+  const secretInFilename = ["opaque", "filename", "synthetic"].join("-");
+  const unrelatedFilename = ["internal", "source", "name"].join("-");
+  writeFileSync(join(cwd, `${secretInFilename}.env`), `GITHUB_TOKEN=${secretInFilename} # ${fakeAccessKey}\n`);
+  writeFileSync(join(cwd, `${unrelatedFilename}.env`), `GITHUB_TOKEN=${secretInFilename}\n`);
+
+  const result = scan(cwd);
+  assert.equal(result.status, 1);
+  const output = result.stdout + result.stderr;
+  for (const value of [secretInFilename, unrelatedFilename, fakeAccessKey]) {
+    assert.ok(!output.includes(value), "file paths and matches must be omitted");
+  }
+  assert.match(output, /file #\d+:1: AWS access key ID/);
+  assert.equal(output.match(/file #\d+:1: credential assignment/g)?.length, 2);
 });
