@@ -119,6 +119,8 @@ test("secret scanner detects adjacent-line literals, quoted YAML keys and shell 
   const fixtures = [
     ["quoted-key.yml", `  "OPENAI_API_KEY": ${secret}`, 1],
     ["multiline.js", `const stripeSecretKey =\n  "${secret}";`, 1],
+    ["ternary-double.js", `let stripeSecretKey; const value = useLive ? stripeSecretKey =\n  "${secret}" : null;`, 1],
+    ["ternary-single.js", `const value = useLive ? process.env.GITHUB_TOKEN =\n  '${secret}': null;`, 1],
     ["multiline.json", `{\n  "AWS_SECRET_ACCESS_KEY":\n    "${secret}"\n}`, 2],
     ["multiline.yml", `  "OPENAI_API_KEY":\n    "${secret}:value"\n`, 1],
     ["assignment.sh", `GITHUB_TOKEN=${secret};\n`, 1],

@@ -39,7 +39,9 @@ function containsCredentialAssignment(line, nextLine) {
     return credentialNames.has(normalizedName) && literal !== "" && !placeholder.test(literal);
   }
 
-  const continues = nextLine !== undefined && /[:=][ \t]*$/.test(line) && !quotedMappingKey.test(nextLine);
+  const operator = line.trimEnd().at(-1);
+  const continues = nextLine !== undefined &&
+    (operator === "=" || (operator === ":" && !quotedMappingKey.test(nextLine)));
   const source = continues ? `${line}\n${nextLine}` : line;
   for (const match of source.matchAll(quotedAssignments)) {
     if (match.index >= line.length) break;
