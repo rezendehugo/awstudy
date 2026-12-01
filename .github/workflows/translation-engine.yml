@@ -25,5 +25,15 @@ jobs:
           test -f translation-engine/NOTICE
           test -f public/licenses/cloudcertprep-mit.txt
           grep -qi "independent" src/components/Shell.tsx
-          ! grep -R -E --exclude-dir=.venv --exclude='*.jsonl' '(sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY)' translation-engine scripts docs/translation
-          ! grep -R -E --exclude-dir=.venv '(translation-api|cloud-cert-translation)' translation-engine scripts docs/translation
+          if grep -RqE --exclude-dir=.venv --exclude='*.jsonl' '(sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY)' translation-engine scripts docs/translation; then
+            echo "Potential credential detected in translation release files."
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+          if grep -RqE --exclude-dir=.venv '(translation-api|cloud-cert-translation)' translation-engine scripts docs/translation; then
+            echo "Internal service reference detected in translation release files."
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
