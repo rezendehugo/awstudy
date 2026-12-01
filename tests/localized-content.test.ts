@@ -8,10 +8,12 @@ import generatedAifTranslations from "../src/localization/generated/cloudcertpre
 import generatedClfTranslations from "../src/localization/generated/cloudcertprep-clf-c02.pt-BR.json" with { type: "json" };
 import { CONTENT_SECTIONS } from "../server/content.ts";
 import { learnerContent } from "../server/learner-bootstrap.ts";
-import { localizeContentSection, localizeContentSections, localizedDomainSummary } from "../src/localization/content.pt-BR.ts";
+import { localizeContentSection, localizeContentSections, localizedDomainName, localizedDomainSummary } from "../src/localization/content.pt-BR.ts";
 import { AIF_V11_QUESTIONS } from "../server/aif-v11-questions.ts";
 import { hasLocalizedSafeQuestion, localizeSafeQuestion, registerGeneratedQuestionTranslations } from "../src/localization/questions.pt-BR.ts";
 import { generatedQuestionTranslations } from "../src/localization/generated.ts";
+import { AIB_CONTENT } from "../server/aib-content.ts";
+import { certificationById } from "../shared/constants.ts";
 import { CLF_CONTENT } from "../server/clf-content.ts";
 import { SEEDED_QUESTIONS } from "../server/questions.ts";
 import { CLOUDCERTPREP_COMMIT, cloudCertPrepQuestions } from "../server/cloudcertprep.ts";
@@ -203,6 +205,63 @@ test("PT-BR CLF-C02 outline preserves its structure and English exam terminology
   assert.match(translated[2]!.topics.join(" "), /Regions.*Availability Zones.*AZs.*edge locations/i);
   assert.match(translated[3]!.topics.join(" "), /On-Demand.*Savings Plans.*Reserved Instances.*Spot/i);
   assert.deepEqual(localizeContentSections(clfSections, "en"), clfSections);
+});
+
+test("PT-BR AIB-C01 dashboard localizes all four domain labels and summaries", () => {
+  const domains = certificationById("aib-c01").domains;
+  const expected = [
+    [/Fundamentos e letramento em IA/i, /IA generativa.*recursos da AWS/i],
+    [/Estratégia de IA e geração de valor/i, /oportunidades.*ROI/i],
+    [/Governança de IA e liderança em IA responsável/i, /riscos.*obrigações regulatórias/i],
+    [/Prontidão organizacional, liderança e transformação com IA/i, /prontidão.*escala/i],
+  ] as const;
+  assert.equal(domains.length, expected.length);
+  for (const [index, domain] of domains.entries()) {
+    const [title, summary] = expected[index]!;
+    assert.match(localizedDomainName("aib-c01", domain.id, domain.title), title);
+    assert.match(localizedDomainSummary("aib-c01", domain.id, domain.summary), summary);
+  }
+});
+
+test("PT-BR AIB-C01 lessons translate each unit without changing its structure or sources", () => {
+  const sections = learnerContent(AIB_CONTENT);
+  const localized = localizeContentSections(sections, "pt-BR");
+  assert.deepEqual(localized.map(({ id }) => id), [
+    "aib-c01-domain-1", "aib-c01-domain-2", "aib-c01-domain-3", "aib-c01-domain-4",
+  ]);
+  assert.deepEqual(localizeContentSections(sections, "en"), sections);
+
+  const assertLocalized = (translated: string[], source: string[]) => {
+    assert.equal(translated.length, source.length);
+    for (const [index, value] of translated.entries()) {
+      assert.ok(value.trim(), `Missing translation for: ${source[index]}`);
+      assert.notEqual(value, source[index]);
+    }
+  };
+
+  for (const [index, source] of sections.entries()) {
+    const translated = localized[index]!;
+    assert.equal(translated.certificationId, source.certificationId);
+    assert.equal(translated.domainId, source.domainId);
+    assert.deepEqual(translated.sources, source.sources);
+    assertLocalized([translated.title, translated.overview], [source.title, source.overview]);
+    assertLocalized(translated.topics, source.topics);
+    assertLocalized(translated.comparisons.flatMap(({ label, value }) => [label, value]), source.comparisons.flatMap(({ label, value }) => [label, value]));
+    assertLocalized(translated.traps, source.traps);
+    assertLocalized(translated.recall, source.recall);
+    assert.deepEqual(translated.theory.map(({ id }) => id), source.theory.map(({ id }) => id));
+
+    for (const [unitIndex, unit] of source.theory.entries()) {
+      const translatedUnit = translated.theory[unitIndex]!;
+      assertLocalized([translatedUnit.title, translatedUnit.summary, translatedUnit.examFocus], [unit.title, unit.summary, unit.examFocus]);
+      assertLocalized(translatedUnit.paragraphs, unit.paragraphs);
+      assertLocalized(translatedUnit.keyPoints, unit.keyPoints);
+    }
+  }
+
+  assert.match(localized[0]!.theory[1]!.paragraphs.join(" "), /modelo de base \(foundation model\).*ajuste fino \(fine-tuning\)/i);
+  assert.match(localized[0]!.theory[2]!.paragraphs.join(" "), /Amazon Bedrock.*Amazon SageMaker AI.*Amazon Quick/);
+  assert.match(localized[3]!.theory[0]!.paragraphs.join(" "), /AWS Cloud Adoption Framework/);
 });
 
 test("PT-BR dashboard domain summaries are translated while preserving exam vocabulary", () => {

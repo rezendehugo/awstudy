@@ -1,4 +1,5 @@
 import type { LearnerContentSection } from "../api.ts";
+import { AIB_LESSONS_PT_BR } from "./aib-content.pt-BR.ts";
 
 type DomainContentCopy = Pick<LearnerContentSection,
   "title" | "overview" | "topics" | "theory" | "comparisons" | "traps" | "recall"
@@ -488,6 +489,10 @@ export const localizedDomainNames: Record<string, string> = {
   "clf-c02:2": "Segurança e conformidade (Security and Compliance)",
   "clf-c02:3": "Tecnologia e serviços de nuvem (Cloud Technology and Services)",
   "clf-c02:4": "Faturamento, preços e suporte (Billing, Pricing, and Support)",
+  "aib-c01:1": "Fundamentos e letramento em IA",
+  "aib-c01:2": "Estratégia de IA e geração de valor para o negócio",
+  "aib-c01:3": "Governança de IA e liderança em IA responsável",
+  "aib-c01:4": "Prontidão organizacional, liderança e transformação com IA",
 };
 
 const localizedDomainSummaries: Record<string, string> = {
@@ -500,6 +505,10 @@ const localizedDomainSummaries: Record<string, string> = {
   "clf-c02:2": "Modelo de responsabilidade compartilhada, IAM, segurança, governança, conformidade, criptografia e proteção.",
   "clf-c02:3": "Infraestrutura AWS, computação, armazenamento, bancos de dados, redes, análise, AI/ML, implantação e operação.",
   "clf-c02:4": "Modelos de preço, ferramentas de custos, orçamentos, planos de suporte, recursos técnicos e assistência para contas.",
+  "aib-c01:1": "Aplique conceitos de IA, tipos de solução, técnicas de IA generativa e recursos da AWS em decisões estratégicas.",
+  "aib-c01:2": "Priorize oportunidades, elabore casos de negócio, meça o ROI e vincule investimentos em IA a resultados de negócio.",
+  "aib-c01:3": "Estabeleça a governança, gerencie riscos, cumpra obrigações regulatórias e lidere decisões sobre o uso responsável da IA.",
+  "aib-c01:4": "Avalie a prontidão organizacional, lidere a mudança, desenvolva competências nas equipes e amplie a escala dos pilotos bem-sucedidos.",
 };
 
 const CLF_PT_BR: Record<number, DomainContentCopy> = {
@@ -588,6 +597,17 @@ export function localizeContentSection(section: LearnerContentSection, locale: "
   if (section.id === "domain-3-fm-applications") return { ...section, ...FM_APPLICATIONS_PT_BR };
   if (section.id === "domain-4-responsible-ai") return { ...section, ...RESPONSIBLE_AI_PT_BR };
   if (section.id === "domain-5-security") return { ...section, ...SECURITY_GOVERNANCE_PT_BR };
+  if (section.certificationId === "aib-c01") {
+    const lesson = AIB_LESSONS_PT_BR[section.id];
+    if (lesson) {
+      return {
+        ...section,
+        ...lesson,
+        title: localizedDomainName(section.certificationId, section.domainId, section.title),
+        overview: localizedDomainSummary(section.certificationId, section.domainId, section.overview),
+      };
+    }
+  }
   if (section.certificationId === "clf-c02" && CLF_PT_BR[section.domainId]) {
     return { ...section, ...CLF_PT_BR[section.domainId] };
   }
