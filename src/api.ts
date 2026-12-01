@@ -45,6 +45,7 @@ async function request<T>(
 
 export const api = {
   bootstrap: () => request<BootstrapData>("/api/bootstrap"),
+  clearGuestData: () => request<{ ok: true }>("/api/guest-data", { method: "DELETE" }),
   startAttempt: (input: StartAttemptInput) =>
     request<Attempt>("/api/attempts", {
       method: "POST",

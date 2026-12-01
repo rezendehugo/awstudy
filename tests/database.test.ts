@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
 test("attempts persist responses and snapshots through submission", async () => {
@@ -32,4 +33,49 @@ test("attempts persist responses and snapshots through submission", async () => 
   assert.throws(() => database.getAttempt(attempt.id, "guest-b"), /Attempt not found/);
   assert.equal(database.activeAttempt("guest-b"), null);
   assert.deepEqual(database.recentResults("guest-b"), []);
+});
+
+test("retention deletes attempts and dependent rows only after 180 days without activity", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-retention-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const databasePath = join(directory, "test.db");
+  process.env.AIF_DB_PATH = databasePath;
+  const database = await import(`../server/database.ts?retention=${Date.now()}`);
+  database.initializeDatabase();
+  const db = new DatabaseSync(databasePath);
+  t.after(() => db.close());
+
+  const start = db.prepare(`
+    INSERT INTO attempts(id, guest_id, mode, status, question_count, started_at, submitted_at)
+    VALUES (?, ?, 'practice', ?, 1, ?, ?)
+  `);
+  const old = "2026-06-04T11:59:59.999Z";
+  const boundary = "2026-06-04T12:00:00.000Z";
+  const recent = "2026-06-05T12:00:00.000Z";
+  start.run("stale-empty", "guest-a", "active", old, null);
+  start.run("stale-response", "guest-b", "active", old, null);
+  start.run("recent-response", "guest-b", "active", old, null);
+  start.run("recent-submission", "guest-a", "submitted", old, recent);
+  start.run("recent-auto-expiry", "guest-a", "expired", old, recent);
+  start.run("at-cutoff", "guest-a", "active", boundary, null);
+  start.run("recent-start", "guest-a", "active", recent, null);
+
+  const snapshot = db.prepare("INSERT INTO attempt_questions VALUES (?, 'question', 1, 1, '{}')");
+  const response = db.prepare("INSERT INTO responses(attempt_id, question_id, updated_at) VALUES (?, 'question', ?)");
+  snapshot.run("stale-response");
+  response.run("stale-response", old);
+  snapshot.run("recent-response");
+  response.run("recent-response", recent);
+
+  const cutoffTime = new Date("2026-12-01T12:00:00.000Z");
+  const attemptIds = () => db.prepare("SELECT id FROM attempts ORDER BY id").all().map((row) => row.id);
+  database.initializeDatabase();
+  assert.ok(attemptIds().includes("stale-empty"), "local startup preserves old history");
+  assert.equal(typeof database.deleteInactiveGuestAttempts, "function");
+  database.deleteInactiveGuestAttempts(cutoffTime);
+  assert.deepEqual(attemptIds(), ["recent-response", "recent-start", "recent-submission"]);
+  for (const table of ["attempt_questions", "responses"]) {
+    const rows = db.prepare(`SELECT attempt_id FROM ${table}`).all();
+    assert.deepEqual(rows.map((row) => row.attempt_id), ["recent-response"]);
+  }
 });

@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import test from "node:test";
+import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { once } from "node:events";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import test, { type TestContext } from "node:test";
 import { applySecurityHeaders, enforceOrigin, enforceRateLimit } from "../server/security.ts";
 import { guestId } from "../server/guest-session.ts";
 
@@ -80,4 +85,149 @@ test("guest sessions are secure and origin checks protect mutations", () => {
   assert.ok(id.length > 30);
   assert.match(headers.get("set-cookie") ?? "", /HttpOnly; Secure; SameSite=Lax/);
   assert.throws(() => enforceOrigin({ method: "POST", headers: { origin: "https://untrusted.example" } } as never), /origin is not allowed/i);
+});
+
+const guestAppOrigin = "https://study.example";
+
+async function startGuestServer(t: TestContext, databasePath: string, mode = "production") {
+  const portProbe = createServer();
+  portProbe.listen(0, "127.0.0.1");
+  await once(portProbe, "listening");
+  const address = portProbe.address();
+  assert.ok(address && typeof address !== "string");
+  await new Promise<void>((resolve, reject) => portProbe.close((error) => error ? reject(error) : resolve()));
+
+  const child = spawn(process.execPath, ["--experimental-strip-types", "server/index.ts"], {
+    env: {
+      NODE_ENV: "production",
+      APP_MODE: mode,
+      APP_ORIGIN: guestAppOrigin,
+      BILLING_ENABLED: "false",
+      AIF_DB_PATH: databasePath,
+      HOST: "127.0.0.1",
+      PORT: String(address.port),
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const exited = once(child, "exit");
+  t.after(async () => {
+    child.kill();
+    await exited;
+  });
+  let stderr = "";
+  child.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
+  await Promise.race([
+    once(child.stdout, "data"),
+    exited.then(() => { throw new Error(stderr || "Guest production server exited before listening"); }),
+  ]);
+
+  return (path: string, init?: RequestInit) => fetch(`http://127.0.0.1:${address.port}${path}`, init);
+}
+
+test("startup removes inactive study history only in production", { timeout: 15_000 }, async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-retention-startup-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const databasePath = join(directory, "test.db");
+  const databaseUrl = new URL("../server/database.ts", import.meta.url).href;
+  const setup = spawnSync(process.execPath, [
+    "--input-type=module",
+    "--eval",
+    `import { initializeDatabase } from ${JSON.stringify(databaseUrl)}; initializeDatabase();`,
+  ], {
+    env: { AIF_DB_PATH: databasePath, APP_MODE: "local" },
+    encoding: "utf8",
+  });
+  assert.ifError(setup.error);
+  assert.equal(setup.status, 0, setup.stderr);
+  const db = new DatabaseSync(databasePath);
+  t.after(() => db.close());
+  db.exec(`
+    INSERT INTO attempts(id, guest_id, mode, status, question_count, started_at)
+    VALUES ('inactive', 'guest', 'practice', 'active', 0, '2000-01-01T00:00:00.000Z')
+  `);
+  await startGuestServer(t, databasePath, "local");
+  const count = () => db.prepare("SELECT COUNT(*) AS count FROM attempts").get()?.count;
+  assert.equal(count(), 1);
+  await startGuestServer(t, databasePath);
+  assert.equal(count(), 0);
+});
+
+test("DELETE /api/guest-data expires the cookie and deletes only the current guest's data", { timeout: 15_000 }, async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-guest-route-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const request = await startGuestServer(t, join(directory, "test.db"));
+  const create = async (cookie: string) => {
+    const response = await request("/api/attempts", {
+      method: "POST",
+      headers: { cookie, origin: guestAppOrigin, "content-type": "application/json" },
+      body: JSON.stringify({ mode: "practice", certificationId: "aif-c01", domainIds: [1], questionCount: 10, timed: false }),
+    });
+    assert.equal(response.status, 201);
+    return (await response.json()).id as string;
+  };
+
+  const current = `cloud_cert_lab_guest=${"a".repeat(43)}`;
+  const otherToken = "b".repeat(43);
+  const other = `cloud_cert_lab_guest=${otherToken}`;
+  const otherId = createHash("sha256").update(otherToken).digest("base64url");
+  const first = await create(current);
+  const second = await create(current);
+  const unrelated = await create(other);
+
+  const rejected = await request("/api/guest-data", {
+    method: "DELETE",
+    headers: { cookie: current, origin: "https://untrusted.example" },
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.headers.get("set-cookie"), null);
+  assert.equal((await request(`/api/attempts/${first}`, { headers: { cookie: current } })).status, 200);
+
+  const withoutCookie = await request(`/api/guest-data?guestId=${otherId}`, {
+    method: "DELETE",
+    headers: { origin: guestAppOrigin, "content-type": "application/json" },
+    body: JSON.stringify({ guestId: otherId }),
+  });
+  assert.equal(withoutCookie.status, 200);
+  assert.equal(withoutCookie.headers.get("set-cookie"), "cloud_cert_lab_guest=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax");
+
+  const deleted = await request("/api/guest-data", {
+    method: "DELETE",
+    headers: { cookie: current, origin: guestAppOrigin },
+  });
+  assert.equal(deleted.status, 200);
+  assert.deepEqual(await deleted.json(), { ok: true });
+  assert.equal(deleted.headers.get("set-cookie"), "cloud_cert_lab_guest=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax");
+
+  for (const id of [first, second]) {
+    assert.equal((await request(`/api/attempts/${id}`, { headers: { cookie: current } })).status, 404);
+  }
+  assert.equal((await request(`/api/attempts/${unrelated}`, { headers: { cookie: other } })).status, 200);
+});
+
+test("failed guest-data deletion keeps the cookie and returns a generic error", { timeout: 15_000 }, async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-guest-route-error-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const databasePath = join(directory, "test.db");
+  const request = await startGuestServer(t, databasePath);
+  const cookie = `cloud_cert_lab_guest=${"c".repeat(43)}`;
+  const headers = { cookie, origin: guestAppOrigin, "content-type": "application/json" };
+  const attempt = await request("/api/attempts", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ mode: "practice", certificationId: "aif-c01", domainIds: [1], questionCount: 10 }),
+  });
+  assert.equal(attempt.status, 201);
+
+  const db = new DatabaseSync(databasePath);
+  t.after(() => db.close());
+  db.exec(`
+    CREATE TRIGGER reject_test_deletion BEFORE DELETE ON attempts
+    BEGIN SELECT RAISE(ABORT, 'internal write diagnostic'); END
+  `);
+
+  const failed = await request("/api/guest-data", { method: "DELETE", headers });
+  assert.equal(failed.status, 500);
+  assert.equal(failed.headers.get("set-cookie"), null);
+  assert.deepEqual(await failed.json(), { error: "Could not clear guest study history" });
+  assert.equal(db.prepare("SELECT COUNT(*) AS count FROM attempts").get()?.count, 1);
 });

@@ -265,6 +265,24 @@ export function initializeDatabase(): void {
   seedDatabase();
 }
 
+export function deleteGuestAttempts(guestId: string): void {
+  db.prepare("DELETE FROM attempts WHERE guest_id = ?").run(guestId);
+}
+
+export function deleteInactiveGuestAttempts(now = new Date()): void {
+  const cutoff = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000).toISOString();
+  // Only submitted attempts have a visitor-initiated submission timestamp.
+  db.prepare(`
+    DELETE FROM attempts
+    WHERE started_at <= ?
+      AND (status != 'submitted' OR submitted_at IS NULL OR submitted_at <= ?)
+      AND NOT EXISTS (
+        SELECT 1 FROM responses
+        WHERE responses.attempt_id = attempts.id AND responses.updated_at > ?
+      )
+  `).run(cutoff, cutoff, cutoff);
+}
+
 export function listContent(certificationId?: CertificationId): ContentSection[] {
   if (config.mode === "production") return PUBLIC_CONTENT.filter((section) => !certificationId || section.certificationId === certificationId);
   return (

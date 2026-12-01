@@ -7,6 +7,8 @@ import {
   bankStats,
   checkPracticeAnswer,
   createAttempt,
+  deleteGuestAttempts,
+  deleteInactiveGuestAttempts,
   getAttempt,
   getResult,
   initializeDatabase,
@@ -23,7 +25,7 @@ import { CERTIFICATIONS } from "../shared/constants.ts";
 import { learnerCertifications, learnerContent, learnerPresentation } from "./learner-bootstrap.ts";
 import { assertProductionConfig, config } from "./config.ts";
 import { applySecurityHeaders, enforceOrigin, enforceRateLimit } from "./security.ts";
-import { guestId } from "./guest-session.ts";
+import { existingGuestId, expireGuestCookie, guestId } from "./guest-session.ts";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PORT = Number(process.env.PORT ?? 4173);
@@ -89,6 +91,18 @@ async function handleApi(
   try {
     enforceOrigin(req);
     enforceRateLimit(req, "api", 240, 60_000);
+    if (req.method === "DELETE" && url.pathname === "/api/guest-data") {
+      try {
+        const visitor = existingGuestId(req);
+        if (visitor) deleteGuestAttempts(visitor);
+      } catch {
+        sendJson(res, 500, { error: "Could not clear guest study history" });
+        return true;
+      }
+      expireGuestCookie(res);
+      sendJson(res, 200, { ok: true });
+      return true;
+    }
     const visitor = guestId(req, res);
     if (req.method === "GET" && url.pathname === "/api/bootstrap") {
       sendJson(res, 200, learnerPresentation({
@@ -184,6 +198,16 @@ function serveProduction(req: IncomingMessage, res: ServerResponse): void {
 
 assertProductionConfig();
 initializeDatabase();
+if (config.mode === "production") {
+  deleteInactiveGuestAttempts();
+  setInterval(() => {
+    try {
+      deleteInactiveGuestAttempts();
+    } catch {
+      console.error("Guest history retention cleanup failed");
+    }
+  }, 60 * 60 * 1000).unref();
+}
 
 const vite = IS_PRODUCTION
   ? null

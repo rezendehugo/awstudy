@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   Attempt,
   AttemptResult,
@@ -51,6 +51,7 @@ export function App() {
   const [view, setView] = useState<View>("home");
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [result, setResult] = useState<AttemptResult | null>(null);
+  const historyRevision = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [certificationId, setCertificationId] = useState<CertificationId>("aif-c01");
@@ -99,10 +100,12 @@ export function App() {
   }
 
   const refresh = useCallback(async () => {
+    const revision = historyRevision.current;
     const next = await api.bootstrap();
+    if (revision !== historyRevision.current) return;
     setData(next);
-    if (!result && next.recentResults[0]) setResult(next.recentResults[0]);
-  }, [result]);
+    setResult((current) => current ?? next.recentResults[0] ?? null);
+  }, []);
 
   useEffect(() => {
     void refresh().catch((caught) =>
@@ -166,12 +169,22 @@ export function App() {
   }, [attempt, refresh]);
 
   async function selectResult(id: string) {
+    const revision = historyRevision.current;
     try {
       const next = await api.getResult(id);
-      setResult(next);
+      if (revision === historyRevision.current) setResult(next);
     } catch (caught) {
-      setError(locale === "en" && caught instanceof Error ? caught.message : copy.resultFailed);
+      if (revision === historyRevision.current) reportError(caught, copy.resultFailed);
     }
+  }
+
+  async function clearHistory() {
+    await api.clearGuestData();
+    historyRevision.current += 1;
+    setData((current) => current && { ...current, activeAttempt: null, recentResults: [] });
+    setAttempt(null);
+    setResult(null);
+    setError(null);
   }
 
 
@@ -195,7 +208,7 @@ export function App() {
   }
 
   return (
-    <Shell view={view} onNavigate={setView} certifications={data.certifications} certificationId={certificationId} onCertificationChange={setCertificationId} focusMode={focusMode} onFocusModeChange={setFocusMode} atmosphere={atmosphere} onAtmosphereChange={setAtmosphere} locale={locale} onLocaleChange={changeLocale}>
+    <Shell view={view} onNavigate={setView} certifications={data.certifications} certificationId={certificationId} onCertificationChange={setCertificationId} focusMode={focusMode} onFocusModeChange={setFocusMode} atmosphere={atmosphere} onAtmosphereChange={setAtmosphere} locale={locale} onLocaleChange={changeLocale} onClearHistory={clearHistory} studyActionPending={busy}>
       {error && (
         <div className="error-banner" role="alert">
           <span>{error}</span>
