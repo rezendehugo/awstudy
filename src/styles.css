@@ -26,7 +26,6 @@ button, input, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .55; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #d27b31; outline-offset: 3px; }
 button:not(:disabled), .domain-card, .jump-back-grid button, .review-summary, .history-row button, .week-list button { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease, transform .18s ease; }
 button:not(:disabled):active, .domain-card:active, .jump-back-grid button:active, .history-row button:active { transform: translateY(1px) scale(.985); }
 button:not(:disabled):hover { filter: saturate(1.06); }
@@ -187,7 +186,6 @@ a { color: inherit; text-decoration: none; }
 .home-disclosures p { margin: 0; }
 .home-disclosures p + p { margin-top: 8px; }
 .study-overview-heading { scroll-margin-top: 20px; }
-.study-overview-heading:focus-visible { outline: 3px solid #d27b31; outline-offset: 4px; }
 
 .study-weather { align-items: center; display: flex; flex: 0 0 240px; gap: 13px; padding: 10px 0 10px 14px; }
 .weather-orb { background: radial-gradient(circle at 32% 29%, #c8f7ff 0 5%, transparent 6%), radial-gradient(circle at 69% 72%, #f48b6d 0 16%, transparent 17%), radial-gradient(circle at 45% 45%, #4a8dc5, #183b59 68%); border-radius: 50%; box-shadow: 0 0 0 7px rgba(36, 121, 107, .08), 0 12px 24px rgba(16, 47, 72, .14); display: inline-block; height: 56px; overflow: hidden; position: relative; width: 56px; animation: weather-breathe 6s ease-in-out infinite; }
@@ -742,3 +740,9 @@ kbd { background: #fff; border: 1px solid #c8c8c2; border-bottom-width: 2px; bor
 
 .challenge-panel{background:#f7f3ea}.challenge-panel>header{align-items:end;display:flex;gap:20px;justify-content:space-between}.challenge-panel h3{font-size:25px;margin:5px 0}.challenge-grid{display:grid;gap:22px;grid-template-columns:minmax(0,1.45fr) minmax(240px,.55fr);margin-top:18px}.code-editor{background:#0c1c26;border:1px solid #344651;border-radius:9px;color:#e8f0e3;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:250px;padding:16px;resize:vertical;width:100%}.challenge-actions{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0}.challenge-actions button,.answer-check button,.challenge-grid aside>button{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:8px 11px}.challenge-grid pre{background:#10232f;border-radius:8px;color:#e8f0e3;overflow:auto;padding:16px}.challenge-grid aside{background:var(--surface);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:9px;padding:18px}.challenge-grid aside h4{margin:10px 0 0}.answer-check{display:flex;gap:7px}.answer-check input{min-width:0;width:100%}.correct{color:#26733b;font-weight:700}.incorrect{color:#a53a31;font-weight:700}.hint{background:#fff4ce;border-left:3px solid #d5a92d;padding:9px}.safety-note{color:var(--muted);font-size:11px;margin-top:auto}
 @media(max-width:900px){.challenge-grid{grid-template-columns:1fr}.challenge-panel>header{align-items:stretch;flex-direction:column}}
+
+:is(button, a, input, select, textarea, .study-overview-heading):focus-visible {
+  outline: 3px solid var(--navy-dark);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
+}

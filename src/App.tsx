@@ -255,7 +255,11 @@ export function App() {
           certifications={data.certifications}
           locale={locale}
           onSelect={(id) => void selectResult(id)}
-          onPracticeDomain={(domainId) => { setPracticeDomainIds([domainId]); setView("practice"); }}
+          onPracticeDomain={(id, domainId) => {
+            selectCertification(id);
+            setPracticeDomainIds([domainId]);
+            setView("practice");
+          }}
         />
       )}
     </Shell>

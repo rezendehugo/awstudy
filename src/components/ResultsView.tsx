@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AttemptResult, DomainId, StudyLocale } from "../../shared/types.ts";
+import type { AttemptResult, CertificationId, DomainId, StudyLocale } from "../../shared/types.ts";
 import type { LearnerCertification } from "../api.ts";
 import { buildAiStudyBrief, downloadText, flaggedFocus, localizeRecommendation } from "../resultExport.ts";
 import { localizedDomainName } from "../localization/content.pt-BR.ts";
@@ -17,7 +17,7 @@ export function ResultsView({
   history: AttemptResult[];
   certifications: LearnerCertification[];
   onSelect: (id: string) => void;
-  onPracticeDomain: (domainId: DomainId) => void;
+  onPracticeDomain: (certificationId: CertificationId, domainId: DomainId) => void;
   locale: StudyLocale;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -86,7 +86,7 @@ export function ResultsView({
                   </div>
                   <div className="bar"><span style={{ width: `${score.percentage}%` }} /></div>
                   <strong>{score.percentage}%</strong>
-                  <button className="text-button result-practice" onClick={() => onPracticeDomain(score.domainId)}>
+                  <button className="text-button result-practice" onClick={() => onPracticeDomain(result.certificationId, score.domainId)}>
                     {pt ? "Praticar este domínio" : "Practice this domain"}
                   </button>
                 </article>

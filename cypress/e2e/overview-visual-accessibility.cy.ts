@@ -32,6 +32,22 @@ function contrastRatio(foreground: string, background: string) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+function checkFocusIndicatorAgainstSky(element: HTMLElement) {
+  expect(element.matches(":focus-visible")).to.equal(true);
+  const { outlineColor, outlineStyle, outlineWidth, boxShadow } = getComputedStyle(element);
+  const sky = element.ownerDocument.querySelector(".sky-canvas")!;
+  const skyColors = getComputedStyle(sky, "::before").backgroundImage.match(/rgb\([^)]+\)/g) ?? [];
+  const indicatorColors = [outlineColor, ...(boxShadow.match(/rgb\([^)]+\)/g) ?? [])];
+
+  expect(outlineStyle).to.equal("solid");
+  expect(parseFloat(outlineWidth)).to.be.at.least(2);
+  expect(skyColors).to.have.length(3);
+  for (const background of skyColors) {
+    const contrast = Math.max(...indicatorColors.map((color) => contrastRatio(color, background)));
+    expect(contrast, `${element.tagName} focus indicator on ${background}`).to.be.at.least(3);
+  }
+}
+
 function nearestSolidBackground(element: Element) {
   let current: Element | null = element;
   while (current) {
@@ -84,6 +100,8 @@ describe("overview visual and accessibility gate", () => {
     it(`opens the ${code} guest study overview by keyboard`, () => {
       cy.viewport(390, 844);
       visit("day");
+      const startingCertification = id === "aif-c01" ? "clf-c02" : "aif-c01";
+      cy.get('select[aria-label="Certification"]').select(startingCertification).should("have.value", startingCertification);
       cy.document().its("documentElement.scrollWidth").should("be.lte", 390);
       cy.get(".certification-card").should("have.length", 3).then(($cards) => {
         const bounds = Array.from($cards, (card) => card.getBoundingClientRect());
@@ -104,11 +122,51 @@ describe("overview visual and accessibility gate", () => {
     });
   }
 
+  for (const atmosphere of atmospheres) {
+    it(`shows a contrasting chooser focus indicator in the ${atmosphere} atmosphere`, () => {
+      visit(atmosphere);
+      cy.contains("button.certification-card", "CLF-C02").focus();
+      cy.focused().should("have.class", "certification-card").should(($button) => {
+        checkFocusIndicatorAgainstSky($button[0]);
+      });
+      cy.press(Cypress.Keyboard.Keys.SPACE);
+      cy.focused().should("have.class", "study-overview-heading").should(($heading) => {
+        checkFocusIndicatorAgainstSky($heading[0]);
+      });
+    });
+  }
+
+  it("practices the result's certification and domain when another track is selected", () => {
+    const origin = new URL(Cypress.config("baseUrl") as string).origin;
+    const input = { mode: "practice", certificationId: "clf-c02", domainIds: [1], questionCount: 10, timed: false };
+    cy.request("GET", "/api/bootstrap").then(({ headers }) => {
+      const cookie = (headers["set-cookie"] as unknown as string[])[0].split(";")[0];
+      cy.request({ method: "POST", url: "/api/attempts", headers: { origin, cookie }, body: input }).then(({ body: attempt }) => {
+        cy.request({ method: "POST", url: `/api/attempts/${attempt.id}/submit`, headers: { origin, cookie } });
+      });
+    });
+
+    visit("day");
+    cy.contains("button.certification-card", "AIB-C01").click();
+    cy.get('select[aria-label="Certification"]').should("have.value", "aib-c01");
+    cy.get(".jump-back-grid").contains("button", "Review results").click();
+    cy.get(".domain-results article").contains("Cloud Concepts").closest("article")
+      .contains("button", "Practice this domain").click();
+    cy.get('select[aria-label="Certification"]').should("have.value", "clf-c02");
+    cy.get(".check-card").filter(":has(input:checked)").should("have.length", 1).and("contain.text", "Cloud Concepts");
+
+    cy.intercept("POST", "/api/attempts").as("startDomainPractice");
+    cy.contains("button", "Start practice").click();
+    cy.wait("@startDomainPractice").its("request.body").should("include", { mode: "practice", certificationId: "clf-c02" });
+    cy.get("@startDomainPractice").its("request.body.domainIds").should("deep.equal", [1]);
+  });
+
   it("keeps English as the default and offers persistent Portuguese throughout the app", () => {
     cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
     cy.get("html").should("have.attr", "lang", "en");
     cy.get(languageSelect).should("have.value", "en");
     cy.contains("h1", "Ready when you are.").should("be.visible");
+    cy.get(".jump-back-grid").contains("button", "Review results").should("contain.text", "across all certifications");
     cy.get(".certification-card").should("have.length", 3).then(($cards) => {
       const bounds = Array.from($cards, (card) => card.getBoundingClientRect());
       expect(new Set(bounds.map(({ top, height }) => `${top} ${height}`)).size).to.equal(1);
@@ -124,6 +182,7 @@ describe("overview visual and accessibility gate", () => {
     cy.get(".main-toolbar").should("have.length", 1);
     cy.get(".home-intro").should("have.length", 1);
     cy.get(".jump-back-grid").should("have.length", 1);
+    cy.get(".jump-back-grid").contains("button", "Revisar resultados").should("contain.text", "de todas as certificações");
     cy.get(".metric-grid").should("have.length", 1);
     cy.get("main > .page").should("have.length", 1);
     cy.get("main > [lang='en']").should("not.exist");
