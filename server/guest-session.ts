@@ -26,10 +26,7 @@ export function expireGuestCookie(res: ServerResponse): void {
 }
 
 export function guestId(req: IncomingMessage, res: ServerResponse): string {
-  const existing = readCookie(req);
-  const token = existing ?? randomBytes(32).toString("base64url");
-  if (!existing) {
-    res.setHeader("set-cookie", `${COOKIE_NAME}=${token}; Max-Age=${MAX_AGE_SECONDS}; ${COOKIE_ATTRIBUTES}`);
-  }
+  const token = readCookie(req) ?? randomBytes(32).toString("base64url");
+  res.setHeader("set-cookie", `${COOKIE_NAME}=${token}; Max-Age=${MAX_AGE_SECONDS}; ${COOKIE_ATTRIBUTES}`);
   return hashToken(token);
 }

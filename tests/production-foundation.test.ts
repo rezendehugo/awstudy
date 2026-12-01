@@ -87,6 +87,18 @@ test("guest sessions are secure and origin checks protect mutations", () => {
   assert.throws(() => enforceOrigin({ method: "POST", headers: { origin: "https://untrusted.example" } } as never), /origin is not allowed/i);
 });
 
+test("guest activity renews a valid cookie with the same opaque token", () => {
+  const token = "d".repeat(43);
+  const headers = new Map<string, string>();
+  const id = guestId(
+    { headers: { cookie: `cloud_cert_lab_guest=${token}` } } as never,
+    { setHeader: (name: string, value: string) => headers.set(name, value) } as never,
+  );
+
+  assert.equal(id, createHash("sha256").update(token).digest("base64url"));
+  assert.equal(headers.get("set-cookie"), `cloud_cert_lab_guest=${token}; Max-Age=15552000; Path=/; HttpOnly; Secure; SameSite=Lax`);
+});
+
 const guestAppOrigin = "https://study.example";
 
 async function startGuestServer(t: TestContext, databasePath: string, mode = "production") {
