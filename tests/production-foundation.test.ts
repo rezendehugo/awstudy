@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { request as httpRequest, type IncomingMessage } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -80,6 +80,44 @@ test("rate limiter rejects requests beyond a bounded window", () => {
   assert.throws(() => enforceRateLimit(request as never, "test", 1, 60_000), /Too many requests/);
 });
 
+function useRateLimit(remoteAddress: string, bucket: string, forwarded?: string) {
+  const headers = forwarded ? { "x-forwarded-for": forwarded } : {};
+  enforceRateLimit({ socket: { remoteAddress }, headers } as IncomingMessage, bucket, 1, 60_000);
+}
+
+test("rate limiting uses the socket peer for direct requests", () => {
+  useRateLimit("192.0.2.1", "direct", "198.51.100.1");
+  assert.throws(() => useRateLimit("192.0.2.1", "direct", "198.51.100.2"), /Too many requests/);
+  useRateLimit("192.0.2.2", "direct", "198.51.100.1");
+});
+
+test("rate limiting uses the client address supplied by the loopback proxy", () => {
+  useRateLimit("127.0.0.1", "proxy", "198.51.100.1, 192.0.2.1");
+  assert.throws(() => useRateLimit("127.0.0.1", "proxy", "198.51.100.2, 192.0.2.1"), /Too many requests/);
+  useRateLimit("127.0.0.1", "proxy", "198.51.100.1, 192.0.2.2");
+});
+
+test("rate limiting bounds active windows and reclaims space when idle windows expire", (t) => {
+  let now = Date.now() + 3_600_000;
+  t.mock.method(Date, "now", () => now);
+  useRateLimit("2001:db8::1", "capacity");
+  now += 1;
+  for (let index = 0; index < 4095; index += 1) {
+    useRateLimit(`2001:db8:1::${index.toString(16)}`, "capacity");
+  }
+  const tryNewClient = () => useRateLimit("2001:db8::2", "capacity");
+  assert.throws(tryNewClient, /Too many requests/);
+  assert.throws(() => useRateLimit("2001:db8::1", "capacity"), /Too many requests/);
+
+  now += 59_999;
+  tryNewClient();
+  assert.throws(() => useRateLimit("2001:db8:1::1", "capacity"), /Too many requests/);
+  assert.throws(() => useRateLimit("2001:db8::3", "capacity"), /Too many requests/);
+
+  now += 1;
+  useRateLimit("2001:db8::3", "capacity");
+});
+
 test("guest sessions are secure and origin checks protect mutations", () => {
   const headers = new Map<string, string>();
   const session = guestSession({ headers: {} } as never);
@@ -136,6 +174,76 @@ async function startGuestServer(t: TestContext, databasePath: string, mode = "pr
   const origin = `http://127.0.0.1:${address.port}`;
   return { origin, request: (path: string, init?: RequestInit) => fetch(origin + path, init) };
 }
+
+test("the health endpoint exposes only readiness for GET and HEAD", { timeout: 15_000 }, async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-health-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const { request } = await startGuestServer(t, join(directory, "test.db"));
+  const ready = await request("/health");
+  assert.equal(ready.status, 200);
+  assert.equal(ready.headers.get("set-cookie"), null);
+  assert.deepEqual(await ready.json(), { status: "ok" });
+
+  const head = await request("/health", { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get("content-type"), ready.headers.get("content-type"));
+  assert.equal(head.headers.get("set-cookie"), null);
+  assert.equal(await head.text(), "");
+});
+
+function runDatabaseMaintenance(databasePath: string) {
+  const result = spawnSync(process.execPath, ["scripts/maintain-db.mjs"], {
+    env: { AIF_DB_PATH: databasePath },
+    encoding: "utf8",
+  });
+  assert.ifError(result.error);
+  return result;
+}
+
+test("database maintenance rejects a missing source without creating backup files", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-backup-missing-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const result = runDatabaseMaintenance(join(directory, "missing.db"));
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Database file does not exist/);
+  assert.deepEqual(readdirSync(directory), []);
+});
+
+test("database maintenance does not publish a backup when the WAL checkpoint is blocked", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-backup-busy-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const databasePath = join(directory, "test.db");
+  const writer = new DatabaseSync(databasePath);
+  const reader = new DatabaseSync(databasePath);
+  t.after(() => { reader.close(); writer.close(); });
+  writer.exec("PRAGMA journal_mode = WAL; CREATE TABLE items(value); INSERT INTO items VALUES ('first');");
+  reader.exec("BEGIN; SELECT * FROM items;");
+  writer.exec("INSERT INTO items VALUES ('second');");
+
+  const result = runDatabaseMaintenance(databasePath);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /WAL checkpoint could not complete/);
+  assert.ok(readdirSync(directory).every((name) => !name.endsWith(".backup")));
+});
+
+test("database maintenance produces a private standalone copy of the SQLite data", (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-backup-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const databasePath = join(directory, "test.db");
+  const source = new DatabaseSync(databasePath);
+  source.exec("PRAGMA journal_mode = WAL; CREATE TABLE items(value); INSERT INTO items VALUES ('saved');");
+  source.close();
+  chmodSync(databasePath, 0o644);
+
+  const result = runDatabaseMaintenance(databasePath);
+  assert.equal(result.status, 0, result.stderr);
+  const { backupPath } = JSON.parse(result.stdout);
+  assert.equal(statSync(backupPath).mode & 0o777, 0o600);
+  const restored = new DatabaseSync(backupPath, { readOnly: true });
+  t.after(() => restored.close());
+  assert.equal(restored.prepare("PRAGMA integrity_check").get()?.integrity_check, "ok");
+  assert.equal(restored.prepare("SELECT value FROM items").get()?.value, "saved");
+});
 
 test("startup removes inactive study history only in production", { timeout: 15_000 }, async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "aif-retention-startup-"));

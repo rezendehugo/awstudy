@@ -1,9 +1,8 @@
 # EC2 t3.micro deployment
 
-This profile is for a private or small-user study server. It runs the compiled
-UI and Node API in `core` mode, keeps SQLite on the instance, and disables
-Python algorithm labs. A t3.micro has 1 GiB RAM; enable a 1 GiB swap file on a
-new host and keep the security group limited to your VPN or trusted IPs.
+This profile runs the guest study server and compiled UI in `core` mode behind
+a TLS proxy. SQLite stays on the instance and Python algorithm labs are
+disabled. A t3.micro has 1 GiB RAM. Allow for swap when sizing the host.
 
 ## Build the release locally
 
@@ -11,11 +10,13 @@ new host and keep the security group limited to your VPN or trusted IPs.
 npm ci
 npm run build
 tar --exclude=node_modules --exclude=.venv --exclude=data \
-  -czf aws-study-lab.tgz package.json package-lock.json dist server shared vendor deploy
+  -czf aws-study-lab.tgz package.json package-lock.json dist server shared vendor deploy \
+  scripts/maintain-db.mjs
 ```
 
 Copy the archive to the instance, then install Node.js 24 from your approved
-distribution. Do not copy development `node_modules` or the private EPUBs.
+distribution. Keep development dependencies and private EPUBs out of the
+release.
 
 ## Install on Ubuntu
 
@@ -27,24 +28,81 @@ cd /opt/aws-study-lab/current && sudo npm ci --omit=dev
 sudo cp deploy/aws-study-lab.service /etc/systemd/system/aws-study-lab.service
 sudo cp deploy/aws-study-lab.t3micro.env.example /etc/aws-study-lab/aws-study-lab.env
 sudo chown -R aws-study-lab:aws-study-lab /opt/aws-study-lab /var/lib/aws-study-lab
-sudo systemctl daemon-reload
-sudo systemctl enable --now aws-study-lab
+sudoedit /etc/aws-study-lab/aws-study-lab.env
 ```
 
-Open TCP 4173 only to your Tailscale/VPN CIDR or trusted address. Verify:
+Before starting the service, replace the example `APP_ORIGIN` with the public
+HTTPS origin served by the proxy, with no path or trailing slash. Keep
+`APP_MODE=production`, `BILLING_ENABLED=false`, and `HOST=127.0.0.1`.
+Configure the TLS proxy to forward traffic to `http://127.0.0.1:4173` and set
+`X-Forwarded-For` to the client address observed by the proxy. Allow public
+traffic to the TLS listener. Keep TCP 4173 and the SQLite directory private.
 
 ```sh
-curl http://127.0.0.1:4173/health
-sudo journalctl -u aws-study-lab -f
+sudo systemctl daemon-reload
+sudo systemctl enable --now aws-study-lab
+curl --fail --retry 5 --retry-connrefused http://127.0.0.1:4173/health
+sudo journalctl -u aws-study-lab -n 50
 ```
 
-For public access, put Caddy or Nginx in front for HTTPS and leave Node bound
-to `127.0.0.1` instead of exposing port 4173. Never expose SQLite or the
-`/var/lib/aws-study-lab` directory.
+Request `/health` through the configured HTTPS origin as well. Once the
+process finishes startup, the endpoint returns HTTP 200 and
+`{"status":"ok"}`. A `HEAD` request returns the same status with an empty
+body.
 
-## Backups and updates
+## Back up SQLite
 
-Run `npm run db:maintain` during a maintenance window and copy the generated
-backup to a private S3 bucket. For an update, unpack a new release into a
-versioned directory, point `current` at it, then run `systemctl restart
-aws-study-lab`. Keep the previous release for rollback.
+Use a maintenance window. Stop the service and close other connections to the
+database before checkpointing. The example uses the default deployment path.
+
+```sh
+sudo systemctl stop aws-study-lab && (
+  backup_status=0
+  sudo -u aws-study-lab env AIF_DB_PATH=/var/lib/aws-study-lab/aif-study.db \
+    /usr/bin/node /opt/aws-study-lab/current/scripts/maintain-db.mjs || backup_status=$?
+  sudo systemctl start aws-study-lab &&
+    curl --fail --retry 5 --retry-connrefused http://127.0.0.1:4173/health &&
+    test "$backup_status" -eq 0
+)
+```
+
+Use the deployed `AIF_DB_PATH` if it differs. The script truncates the WAL,
+creates a standalone SQLite backup, and checks its integrity before printing
+the backup path. A missing database, a blocked checkpoint, or a failed
+integrity check exits with an error. Confirm health after restarting, then
+store the verified backup in private backup storage.
+
+## Verify an isolated restore
+
+Set `backup` to the completed file path printed by maintenance and run the
+restore check using a separate directory.
+
+```sh
+backup=/var/lib/aws-study-lab/aif-study.db.TIMESTAMP.backup
+restore_dir=$(sudo -u aws-study-lab mktemp -d /var/lib/aws-study-lab/restore-check.XXXXXXXX)
+sudo -u aws-study-lab cp -- "$backup" "$restore_dir/aif-study.db"
+sudo -u aws-study-lab /usr/bin/node --input-type=module - "$restore_dir/aif-study.db" <<'NODE'
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+
+const db = new DatabaseSync(process.argv[2], { readOnly: true });
+try {
+  const check = db.prepare("PRAGMA integrity_check").all();
+  assert.equal(check.length, 1);
+  assert.equal(check[0]?.integrity_check, "ok");
+  const attempts = db.prepare("SELECT count(*) AS count FROM attempts").get().count;
+  console.log(JSON.stringify({ integrity: "ok", attempts }));
+} finally {
+  db.close();
+}
+NODE
+```
+
+Record the backup path, date, and result. Remove the isolated copy after the
+check.
+
+## Update
+
+Unpack a new release into a versioned directory, point `current` at it, then
+restart `aws-study-lab`. Check `/health` through the TLS proxy and keep the
+previous release for rollback.

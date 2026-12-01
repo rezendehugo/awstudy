@@ -102,7 +102,7 @@ async function handleApi(
     sendJson(res, 400, { error: "Invalid request URL" });
     return true;
   }
-  if (req.method === "GET" && url.pathname === "/health") {
+  if ((req.method === "GET" || req.method === "HEAD") && url.pathname === "/health") {
     sendJson(res, 200, { status: "ok" });
     return true;
   }
@@ -250,6 +250,7 @@ const server = createServer(async (req, res) => {
   serveProduction(req, res);
 });
 
+// The readiness endpoint becomes reachable only after startup initialization.
 server.listen(PORT, HOST, () => {
   console.log(`AWS Certification Study Lab: http://${HOST}:${PORT}`);
 });

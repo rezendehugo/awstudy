@@ -1,8 +1,11 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { isIP } from "node:net";
 import { config } from "./config.ts";
 import { RequestError } from "../shared/request-error.ts";
 
+const MAX_RATE_LIMIT_WINDOWS = 4096;
 const windows = new Map<string, { count: number; resetAt: number }>();
+let nextWindowExpiry = Infinity;
 
 export function applySecurityHeaders(res: ServerResponse, privateResponse = false): void {
   res.setHeader("x-content-type-options", "nosniff");
@@ -24,11 +27,31 @@ export function enforceRateLimit(req: IncomingMessage, bucket: string, limit: nu
   const remote = req.socket.remoteAddress ?? "unknown";
   const forwarded = req.headers?.["x-forwarded-for"];
   const trustedProxy = remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";
-  const client = trustedProxy && typeof forwarded === "string" ? forwarded.split(",")[0]?.trim() || remote : remote;
+  // The immediate proxy can replace the header or append its observed peer.
+  const proxyClient = trustedProxy && typeof forwarded === "string"
+    ? forwarded.slice(forwarded.lastIndexOf(",") + 1).trim()
+    : "";
+  const client = isIP(proxyClient) ? proxyClient : remote;
   const key = `${bucket}:${client}`;
   const now = Date.now();
+  if (now >= nextWindowExpiry) {
+    nextWindowExpiry = Infinity;
+    for (const [windowKey, window] of windows) {
+      if (window.resetAt <= now) windows.delete(windowKey);
+      else nextWindowExpiry = Math.min(nextWindowExpiry, window.resetAt);
+    }
+  }
+
   const state = windows.get(key);
-  if (!state || state.resetAt <= now) { windows.set(key, { count: 1, resetAt: now + windowMs }); return; }
-  state.count += 1;
-  if (state.count > limit) throw new RequestError("Too many requests; try again later", 429);
+  if (state && state.count < limit) {
+    state.count += 1;
+    return;
+  }
+  if (!state && windows.size < MAX_RATE_LIMIT_WINDOWS) {
+    const resetAt = now + windowMs;
+    windows.set(key, { count: 1, resetAt });
+    nextWindowExpiry = Math.min(nextWindowExpiry, resetAt);
+    return;
+  }
+  throw new RequestError("Too many requests; try again later", 429);
 }
