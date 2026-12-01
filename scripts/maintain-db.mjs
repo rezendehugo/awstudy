@@ -3,6 +3,12 @@ import { chmodSync, linkSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { backup, DatabaseSync } from "node:sqlite";
 
+// Startup can add certification_id and source_pack_version to older databases.
+const requiredAttemptColumns = [
+  "id", "guest_id", "mode", "status", "question_count", "duration_seconds",
+  "started_at", "deadline_at", "submitted_at",
+];
+
 const databasePath = resolve(process.env.AIF_DB_PATH ?? "data/aif-study.db");
 if (!statSync(databasePath, { throwIfNoEntry: false })?.isFile()) {
   throw new Error(`Database file does not exist or is not a regular file: ${databasePath}`);
@@ -32,7 +38,13 @@ try {
       const attempts = restored.prepare("PRAGMA main.table_list('attempts')").get();
       const columns = restored.prepare("PRAGMA main.table_info('attempts')").all();
       const columnNames = new Set(columns.map(({ name }) => name));
-      if (attempts?.type !== "table" || !["id", "guest_id", "started_at"].every((name) => columnNames.has(name))) {
+      const primaryKey = columns.filter(({ pk }) => pk > 0);
+      if (
+        attempts?.type !== "table"
+        || requiredAttemptColumns.some((name) => !columnNames.has(name))
+        || primaryKey.length !== 1
+        || primaryKey[0].name !== "id"
+      ) {
         throw new Error("SQLite backup is missing the study attempts schema");
       }
     } finally {

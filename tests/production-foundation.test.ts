@@ -203,6 +203,20 @@ function runDatabaseMaintenance(databasePath: string) {
   return result;
 }
 
+function initializeStudyDatabase(databasePath: string) {
+  const databaseUrl = new URL("../server/database.ts", import.meta.url).href;
+  const setup = spawnSync(process.execPath, [
+    "--input-type=module",
+    "--eval",
+    `import { initializeDatabase } from ${JSON.stringify(databaseUrl)}; initializeDatabase();`,
+  ], {
+    env: { AIF_DB_PATH: databasePath, APP_MODE: "local" },
+    encoding: "utf8",
+  });
+  assert.ifError(setup.error);
+  assert.equal(setup.status, 0, setup.stderr);
+}
+
 test("database maintenance rejects a missing source without creating backup files", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "aif-backup-missing-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -229,17 +243,11 @@ test("database maintenance does not publish a backup when the WAL checkpoint is 
   assert.ok(readdirSync(directory).every((name) => !name.endsWith(".backup")));
 });
 
-test("database maintenance produces a private standalone copy of the SQLite data", (t) => {
+test("database maintenance produces a private standalone backup of an initialized study database with no attempts", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "aif-backup-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const databasePath = join(directory, "test.db");
-  const source = new DatabaseSync(databasePath);
-  source.exec(`
-    PRAGMA journal_mode = WAL;
-    CREATE TABLE attempts(id TEXT PRIMARY KEY, guest_id TEXT NOT NULL, started_at TEXT NOT NULL);
-    INSERT INTO attempts VALUES ('saved', 'fixture', '2026-01-01T00:00:00Z');
-  `);
-  source.close();
+  initializeStudyDatabase(databasePath);
   chmodSync(databasePath, 0o644);
 
   const result = runDatabaseMaintenance(databasePath);
@@ -249,7 +257,8 @@ test("database maintenance produces a private standalone copy of the SQLite data
   const restored = new DatabaseSync(backupPath, { readOnly: true });
   t.after(() => restored.close());
   assert.equal(restored.prepare("PRAGMA integrity_check").get()?.integrity_check, "ok");
-  assert.equal(restored.prepare("SELECT id FROM attempts").get()?.id, "saved");
+  assert.equal(restored.prepare("SELECT COUNT(*) AS count FROM attempts").get()?.count, 0);
+  assert.ok(restored.prepare("SELECT 1 FROM questions LIMIT 1").get());
 });
 
 test("database maintenance publishes only backups with the study attempts schema", async (t) => {
@@ -257,6 +266,28 @@ test("database maintenance publishes only backups with the study attempts schema
     { name: "empty database", sql: "" },
     { name: "unrelated database", sql: "CREATE TABLE inventory(item TEXT)" },
     { name: "unrelated attempts table", sql: "CREATE TABLE attempts(description TEXT)" },
+    {
+      name: "shallow attempts table without the startup index columns",
+      sql: "CREATE TABLE attempts(id TEXT PRIMARY KEY, guest_id TEXT NOT NULL, started_at TEXT NOT NULL)",
+    },
+    {
+      name: "attempts table without the production retention timestamp",
+      sql: `CREATE TABLE attempts(
+        id TEXT PRIMARY KEY, guest_id TEXT NOT NULL, certification_id TEXT NOT NULL,
+        mode TEXT NOT NULL, status TEXT NOT NULL, question_count INTEGER NOT NULL,
+        duration_seconds INTEGER, started_at TEXT NOT NULL, deadline_at TEXT,
+        source_pack_version TEXT NOT NULL
+      )`,
+    },
+    {
+      name: "attempts table without a primary key for downstream references",
+      sql: `CREATE TABLE attempts(
+        id TEXT, guest_id TEXT NOT NULL, certification_id TEXT NOT NULL,
+        mode TEXT NOT NULL, status TEXT NOT NULL, question_count INTEGER NOT NULL,
+        duration_seconds INTEGER, started_at TEXT NOT NULL, deadline_at TEXT,
+        submitted_at TEXT, source_pack_version TEXT NOT NULL
+      )`,
+    },
   ];
   for (const { name, sql } of fixtures) {
     await t.test(name, (t) => {
@@ -279,17 +310,7 @@ test("startup removes inactive study history only in production", { timeout: 15_
   const directory = mkdtempSync(join(tmpdir(), "aif-retention-startup-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const databasePath = join(directory, "test.db");
-  const databaseUrl = new URL("../server/database.ts", import.meta.url).href;
-  const setup = spawnSync(process.execPath, [
-    "--input-type=module",
-    "--eval",
-    `import { initializeDatabase } from ${JSON.stringify(databaseUrl)}; initializeDatabase();`,
-  ], {
-    env: { AIF_DB_PATH: databasePath, APP_MODE: "local" },
-    encoding: "utf8",
-  });
-  assert.ifError(setup.error);
-  assert.equal(setup.status, 0, setup.stderr);
+  initializeStudyDatabase(databasePath);
   const db = new DatabaseSync(databasePath);
   t.after(() => db.close());
   db.exec(`
