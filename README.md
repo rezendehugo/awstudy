@@ -9,6 +9,8 @@ a timed simulation. The app saves attempts and results for the current browser.
 Use **Clear study history** in **About & licenses** to remove that browser's
 saved history.
 Download a study report from Results to review your practice performance.
+During an active session, save a note on any question; saved notes appear with
+their question references in the downloaded study report.
 Only AWS can issue an official scaled score.
 
 ## Run locally
@@ -41,8 +43,8 @@ share metadata. You can omit it for local builds.
 English is the default. Select **Português (Brasil)** from the language
 control to switch the interface. The browser remembers your preference.
 AIF-C01 and CLF-C02 have PT-BR question resources, including labeled
-machine-translation drafts. AIB-C01 lessons and questions currently remain in
-English when the Portuguese interface is selected.
+machine-translation drafts. AIB-C01 lessons and some Domain 1 questions have
+unreviewed PT-BR drafts; remaining questions fall back to English.
 
 The AIF-C01 and CLF-C02 simulations each use 65 questions and 90 minutes,
 including 15 unscored questions. The AIB-C01 simulation follows the beta
@@ -59,6 +61,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
+npm run e2e
 ```
 
 The [production operations guide](docs/PRODUCTION.md#release-checks) lists the

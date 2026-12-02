@@ -3,6 +3,7 @@ import type { Attempt, AttemptResult, CertificationId, DomainId, StudyLocale } f
 import type { BootstrapData } from "../api.ts";
 import type { View } from "./Shell.tsx";
 import { localizedDomainName, localizedDomainSummary } from "../localization/content.pt-BR.ts";
+import { CertificationIcon } from "./CertificationIcon.tsx";
 
 const CERTIFICATION_CHOICES: CertificationId[] = ["clf-c02", "aif-c01", "aib-c01"];
 
@@ -130,6 +131,7 @@ export function HomeView({
         <div className="certification-grid">
           {choices.map((choice) => (
             <button type="button" className="certification-card" key={choice.id} onClick={() => selectCertification(choice.id)}>
+              <CertificationIcon id={choice.id} />
               <span className="certification-code">{choice.shortName}</span>
               <strong lang="en">{choice.name}</strong>
               <span className="certification-summary">{copy.summaries[choice.id]}</span>

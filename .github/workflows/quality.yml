@@ -28,3 +28,17 @@ jobs:
       - run: npm run e2e
       - run: npm run labs:test
       - run: npm run translation:test
+
+  responsive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit
+      - run: npm run build
+      - name: Test responsive layouts and dropdown contrast
+        run: npm run e2e -- --spec cypress/e2e/responsive.cy.ts

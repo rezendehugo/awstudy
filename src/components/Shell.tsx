@@ -2,6 +2,8 @@ import { useState, type ReactNode } from "react";
 import type { CertificationId, StudyLocale } from "../../shared/types.ts";
 import type { LearnerCertification } from "../api.ts";
 import { Icon, icons } from "./Icons.tsx";
+import { CertificationIcon } from "./CertificationIcon.tsx";
+import { LanguageSwitch } from "./LanguageSwitch.tsx";
 
 export type View = "home" | "learn" | "practice" | "simulation" | "results";
 export type Atmosphere = "day" | "dusk" | "night";
@@ -155,8 +157,8 @@ export function Shell({
           <span className="sky-haze" /><span className="sky-halo" /><span className="sky-far-clouds" /><span className="sky-cloud-bank" /><span className="sky-cloud-bank-two" /><span className="sky-cloud-drift" /><span className="sky-near-cloud" />
         </div>
         <header className="main-toolbar">
-          <label className="locale-toggle"><span>{copy.language}</span><select aria-label={copy.language} value={locale} onChange={(event) => onLocaleChange(event.target.value as StudyLocale)}><option value="en">English</option><option value="pt-BR">{copy.portuguese}</option></select></label>
-          <label className="locale-toggle"><span>{copy.certification}</span><select aria-label={copy.certification} value={certificationId} onChange={(event) => onCertificationChange(event.target.value as CertificationId)}>{certifications.map((item) => <option key={item.id} value={item.id}>{item.shortName}</option>)}</select></label>
+          <div className="locale-toggle"><span>{copy.language}</span><LanguageSwitch locale={locale} onChange={onLocaleChange} /></div>
+          <label className="locale-toggle"><span>{copy.certification}</span><span className="certification-selector"><CertificationIcon id={certificationId} /><select aria-label={copy.certification} value={certificationId} onChange={(event) => onCertificationChange(event.target.value as CertificationId)}>{certifications.map((item) => <option key={item.id} value={item.id}>{item.shortName}</option>)}</select></span></label>
           <button
             className={`atmosphere-toggle atmosphere-toggle-${atmosphere}`}
             type="button"

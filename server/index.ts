@@ -16,6 +16,7 @@ import {
   listContent,
   pruneGuestRevocations,
   recentResults,
+  saveQuestionNote,
   saveResponse,
   submitAttempt,
 } from "./database.ts";
@@ -75,10 +76,10 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 function attemptRoute(pathname: string): {
   id: string;
-  action: "get" | "response" | "check" | "submit" | "result";
+  action: "get" | "response" | "note" | "check" | "submit" | "result";
 } | null {
   const match = pathname.match(
-    /^\/api\/attempts\/([^/]+)(?:\/(response|check|submit|result))?$/,
+    /^\/api\/attempts\/([^/]+)(?:\/(response|note|check|submit|result))?$/,
   );
   if (!match?.[1]) return null;
   let id: string;
@@ -89,7 +90,7 @@ function attemptRoute(pathname: string): {
   }
   return {
     id,
-    action: (match[2] as "response" | "check" | "submit" | "result" | undefined) ?? "get",
+    action: (match[2] as "response" | "note" | "check" | "submit" | "result" | undefined) ?? "get",
   };
 }
 
@@ -144,6 +145,13 @@ async function handleApi(
     }
     const route = attemptRoute(url.pathname);
     if (route) {
+      if (req.method === "PUT" && route.action === "note") {
+        const body = await readJson(req);
+        if (typeof body !== "object" || body === null || !("questionId" in body) || typeof body.questionId !== "string" || !("note" in body) || typeof body.note !== "string") throw new RequestError("Question ID and note are required");
+        saveQuestionNote(route.id, body.questionId, body.note, visitor);
+        respond(200, { ok: true });
+        return true;
+      }
       if (req.method === "GET" && route.action === "get") {
         respond(200, getAttempt(route.id, visitor));
         return true;

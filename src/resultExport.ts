@@ -163,11 +163,15 @@ export function buildAiStudyBrief(result: AttemptResult, locale: StudyLocale = "
     .join("\n");
   const recommendationText = uniqueText(result.recommendations).map((item) => `- ${pt ? localizeRecommendation(item, result.certificationId) : item}`).join("\n");
   const flaggedCount = result.questions.filter((question) => question.flagged).length;
+  const notes = result.questions.filter((question) => question.note?.trim()).map((question) =>
+    `### ${pt ? "Questão" : "Question"} ${question.position} · \`${question.id}\`\n\n${question.note!.split(/\r?\n/).map((line) => `> ${line}`).join("\n")}`,
+  );
   const optionalSections = [
     recommendationText && `## ${pt ? "Prioridades recomendadas" : "Recommended priorities"}\n\n${recommendationText}`,
     communityAttribution(result, locale),
     flaggedCount > 0 && `## ${pt ? "Marcadas para revisão focada" : "Flagged for focused review"}\n\n${pt ? `Você marcou ${flaggedCount} ${flaggedCount === 1 ? "item" : "itens"} para revisar melhor no app.` : `You flagged ${flaggedCount} item${flaggedCount === 1 ? "" : "s"} for a closer review in the app.`}`,
     reviewIndex(result, locale),
+    notes.length > 0 && `## ${pt ? "Suas anotações" : "Your question notes"}\n\n${notes.join("\n\n")}`,
   ].filter(Boolean).join("\n\n");
   if (pt) {
     return `# Relatório de estudo — ${certification.shortName}

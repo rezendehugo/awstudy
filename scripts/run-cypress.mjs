@@ -2,31 +2,38 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { fileURLToPath } from "node:url";
 
 const databaseDirectory = await mkdtemp(join(tmpdir(), "cloud-certification-lab-cypress-"));
 const databasePath = join(databaseDirectory, "study.db");
-const port = "4187";
+const probe = createServer();
+await new Promise((resolve, reject) => { probe.once("error", reject); probe.listen(0, "127.0.0.1", resolve); });
+const address = probe.address();
+if (!address || typeof address === "string") throw new Error("Could not reserve a local test port");
+const port = String(address.port);
+await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
 const server = spawn(process.execPath, ["--experimental-strip-types", "server/index.ts"], {
-  env: { ...process.env, AIF_DB_PATH: databasePath, NODE_ENV: "test", PORT: port },
-  stdio: "inherit",
+  env: { ...process.env, AIF_DB_PATH: databasePath, NODE_ENV: "production", APP_MODE: "local", APP_ORIGIN: `http://127.0.0.1:${port}`, HOST: "127.0.0.1", PORT: port },
+  stdio: ["ignore", "pipe", "inherit"],
 });
 
-async function waitForServer() {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/health`);
-      if (response.ok) return;
-    } catch {
-      // The server is still starting.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error("Cypress server did not become healthy within 15 seconds");
-}
+const ready = new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error("Cypress server did not start within 15 seconds")), 15_000);
+  let output = "";
+  server.once("error", (error) => { clearTimeout(timer); reject(error); });
+  server.once("exit", (code) => { clearTimeout(timer); reject(new Error(`Cypress server exited before readiness (${code})`)); });
+  server.stdout.on("data", (chunk) => {
+    process.stdout.write(chunk);
+    output += String(chunk);
+    if (output.includes(`AWS Certification Study Lab: http://127.0.0.1:${port}`)) { clearTimeout(timer); resolve(); }
+  });
+});
 
 try {
-  await waitForServer();
-  const cypress = spawn(process.execPath, ["node_modules/cypress/bin/cypress", "run", "--browser", "electron"], {
+  await ready;
+  const cypressCli = fileURLToPath(new URL("./bin/cypress", import.meta.resolve("cypress/package.json")));
+  const cypress = spawn(process.execPath, [cypressCli, "run", "--browser", "electron", ...process.argv.slice(2)], {
     env: { ...process.env, CYPRESS_BASE_URL: `http://127.0.0.1:${port}` },
     stdio: "inherit",
   });

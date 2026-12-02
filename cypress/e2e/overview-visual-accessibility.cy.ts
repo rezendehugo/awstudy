@@ -3,7 +3,7 @@ type Overview = "Home" | "Learn" | "Practice" | "Simulation" | "Results";
 
 const views: Overview[] = ["Home", "Learn", "Practice", "Simulation", "Results"];
 const atmospheres: Atmosphere[] = ["day", "dusk", "night"];
-const languageSelect = '.main-toolbar select:has(option[value="pt-BR"])';
+const languageSwitch = ".main-toolbar .language-switch";
 
 function visit(atmosphere: Atmosphere, focusMode = false) {
   cy.visit("/", {
@@ -199,7 +199,7 @@ describe("overview visual and accessibility gate", () => {
   it("keeps English as the default and offers persistent Portuguese throughout the app", () => {
     cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
     cy.get("html").should("have.attr", "lang", "en");
-    cy.get(languageSelect).should("have.value", "en");
+    cy.get(languageSwitch).should("have.attr", "data-locale", "en");
     cy.contains("h1", "Ready when you are.").should("be.visible");
     cy.get(".jump-back-grid").contains("button", "Review results").should("contain.text", "across all certifications");
     cy.get(".certification-card").should("have.length", 3).then(($cards) => {
@@ -208,9 +208,9 @@ describe("overview visual and accessibility gate", () => {
       expect(Math.max(...bounds.map(({ width }) => width)) - Math.min(...bounds.map(({ width }) => width))).to.be.lessThan(1);
     });
 
-    cy.get(languageSelect).select("pt-BR");
+    cy.get(languageSwitch).click();
     cy.get("html").should("have.attr", "lang", "pt-BR");
-    cy.get(languageSelect).should("have.value", "pt-BR");
+    cy.get(languageSwitch).should("have.attr", "data-locale", "pt-BR");
     cy.contains("h1", "Pronto para começar?").should("be.visible");
     cy.get(".app-shell").should("have.length", 1);
     cy.get(".sidebar").should("have.length", 1);
@@ -258,8 +258,8 @@ describe("overview visual and accessibility gate", () => {
     cy.viewport(1440, 900);
     cy.reload();
     cy.get("html").should("have.attr", "lang", "pt-BR");
-    cy.get(languageSelect).should("have.value", "pt-BR");
-    cy.get(languageSelect).select("en");
+    cy.get(languageSwitch).should("have.attr", "data-locale", "pt-BR");
+    cy.get(languageSwitch).click();
     cy.contains("button", "Home").click({ force: true });
     cy.contains("h1", "Ready when you are.").should("be.visible");
   });
@@ -811,7 +811,7 @@ describe("overview visual and accessibility gate", () => {
       cy.contains("button", view).click({ force: true });
       cy.get("main").should("be.visible");
       cy.get("html").should("have.attr", "lang", "pt-BR");
-      cy.get(languageSelect).should("have.value", "pt-BR");
+      cy.get(languageSwitch).should("have.attr", "data-locale", "pt-BR");
       checkAccessibility();
     });
   });

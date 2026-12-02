@@ -65,6 +65,17 @@ test("study report contains performance without exporting question wording or an
   assert.doesNotMatch(brief, /\b(?:none|undefined)\b/i);
 });
 
+test("study report includes the learner's saved notes with question references", () => {
+  const withNote: AttemptResult = { ...result, questions: result.questions.map((question) => ({ ...question, note: "Compare IAM policies\nwith resource policies" })) };
+  const report = buildAiStudyBrief(withNote);
+  assert.match(report, /Your question notes/);
+  assert.match(report, /`q1`/);
+  assert.match(report, /Compare IAM policies/);
+  assert.match(report, /with resource policies/);
+  assert.doesNotMatch(report, /Which learning method/);
+  assert.match(buildAiStudyBrief(withNote, "pt-BR"), /Suas anotações/);
+});
+
 test("study report omits empty sections instead of placeholder text", () => {
   const emptyFocus: AttemptResult = { ...result, recommendations: [], questions: result.questions.map((question) => ({ ...question, feedback: { ...question.feedback, correct: true }, confidence: "high", stem: "" })) };
   const brief = buildAiStudyBrief(emptyFocus);

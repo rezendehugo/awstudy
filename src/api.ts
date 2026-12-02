@@ -57,6 +57,8 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(input),
     }),
+  saveNote: (id: string, questionId: string, note: string) =>
+    request<{ ok: boolean }>(`/api/attempts/${id}/note`, { method: "PUT", body: JSON.stringify({ questionId, note }) }),
   checkAnswer: (id: string, questionId: string) =>
     request<Attempt>(`/api/attempts/${id}/check`, {
       method: "POST",

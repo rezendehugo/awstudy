@@ -130,6 +130,7 @@ export interface Question {
 }
 
 export interface SafeQuestion extends Omit<Question, "correctAnswer" | "distractorExplanations"> {
+  note?: string;
   position: number;
   flagged: boolean;
   response: string[] | Record<string, string> | null;

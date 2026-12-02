@@ -58,8 +58,8 @@ test("learner navigation contains only the five study destinations", () => {
 function jsxLoader(componentUrl: URL) {
   return registerHooks({
     load(url, context, nextLoad) {
-      if (url !== componentUrl.href) return nextLoad(url, context);
-      const { outputText } = ts.transpileModule(readFileSync(componentUrl, "utf8"), {
+      if (url !== componentUrl.href && !url.endsWith("/src/components/CertificationIcon.tsx")) return nextLoad(url, context);
+      const { outputText } = ts.transpileModule(readFileSync(new URL(url), "utf8"), {
         compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext },
       });
       return { format: "module", source: outputText, shortCircuit: true };
@@ -88,6 +88,7 @@ test("guest home renders three equivalent certification buttons in English and P
     }));
     const buttons = [...html.matchAll(/<button type="button" class="certification-card">([\s\S]*?)<\/button>/g)];
     assert.equal(buttons.length, 3, locale);
+    assert.equal(buttons.filter(([, label]) => label?.includes('class="certification-icon"') && label.includes('aria-hidden="true"')).length, 3);
     for (const [code, name] of [
       ["CLF-C02", "AWS Certified Cloud Practitioner"],
       ["AIF-C01", "AWS Certified AI Practitioner"],

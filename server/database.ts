@@ -39,7 +39,7 @@ import { SEEDED_QUESTIONS } from "./questions.ts";
 import { AIF_V11_QUESTIONS } from "./aif-v11-questions.ts";
 import { AIB_QUESTIONS } from "./aib-questions.ts";
 import { AIB_COMMUNITY_PACK_ID, AIB_COMMUNITY_QUESTIONS } from "./aib-community-questions.ts";
-import { selectQuestions } from "./selection.ts";
+import { selectQuestions, shuffleChoiceOptions } from "./selection.ts";
 
 interface AttemptRow {
   id: string;
@@ -56,6 +56,7 @@ interface AttemptRow {
 }
 
 interface AttemptQuestionRow {
+  note?: string | null;
   snapshot_json: string;
   position: number;
   scored: number;
@@ -130,6 +131,14 @@ function createSchema(): void {
       PRIMARY KEY(attempt_id, question_id),
       FOREIGN KEY(attempt_id, question_id)
         REFERENCES attempt_questions(attempt_id, question_id) ON DELETE CASCADE
+    );
+    CREATE TABLE IF NOT EXISTS question_notes (
+      attempt_id TEXT NOT NULL,
+      question_id TEXT NOT NULL,
+      note TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY(attempt_id, question_id),
+      FOREIGN KEY(attempt_id, question_id) REFERENCES attempt_questions(attempt_id, question_id) ON DELETE CASCADE
     );
     CREATE TABLE IF NOT EXISTS source_packs (
       id TEXT PRIMARY KEY,
@@ -258,6 +267,7 @@ function safeQuestion(row: AttemptQuestionRow): SafeQuestion {
     question;
   return {
     ...safe,
+    note: row.note ?? "",
     position: row.position,
     response,
     confidence: row.confidence,
@@ -310,7 +320,11 @@ export function deleteInactiveGuestAttempts(now = new Date()): void {
         SELECT 1 FROM responses
         WHERE responses.attempt_id = attempts.id AND responses.updated_at > ?
       )
-  `).run(cutoff, cutoff, cutoff);
+      AND NOT EXISTS (
+        SELECT 1 FROM question_notes
+        WHERE question_notes.attempt_id = attempts.id AND question_notes.updated_at > ?
+      )
+  `).run(cutoff, cutoff, cutoff, cutoff);
 }
 
 export function listContent(certificationId?: CertificationId): ContentSection[] {
@@ -460,7 +474,7 @@ export function createAttempt(input: StartAttemptInput, guestId: string): Attemp
         item.question.id,
         index + 1,
         item.scored ? 1 : 0,
-        JSON.stringify(item.question),
+        JSON.stringify(shuffleChoiceOptions(item.question)),
       ),
     );
     db.exec("COMMIT");
@@ -495,10 +509,12 @@ export function getAttempt(id: string, guestId: string): Attempt {
     db
       .prepare(`
         SELECT aq.snapshot_json, aq.position, aq.scored,
-               r.response_json, r.confidence, r.flagged, r.checked
+               r.response_json, r.confidence, r.flagged, r.checked, n.note
         FROM attempt_questions aq
         LEFT JOIN responses r
           ON r.attempt_id = aq.attempt_id AND r.question_id = aq.question_id
+        LEFT JOIN question_notes n
+          ON n.attempt_id = aq.attempt_id AND n.question_id = aq.question_id
         WHERE aq.attempt_id = ?
         ORDER BY aq.position
       `)
@@ -516,6 +532,15 @@ export function getAttempt(id: string, guestId: string): Attempt {
     submittedAt: row.submitted_at,
     questions,
   };
+}
+
+export function saveQuestionNote(attemptId: string, questionId: string, note: string, guestId: string): void {
+  if (typeof note !== "string" || note.length > 5000) throw new RequestError("Note must be text of at most 5000 characters");
+  const attempt = getAttempt(attemptId, guestId);
+  if (attempt.status === "submitted") throw new RequestError("Attempt is no longer active");
+  if (!attempt.questions.some((question) => question.id === questionId)) throw new RequestError("Question is not part of this attempt");
+  db.prepare(`INSERT INTO question_notes (attempt_id, question_id, note, updated_at) VALUES (?, ?, ?, ?)
+    ON CONFLICT(attempt_id, question_id) DO UPDATE SET note = excluded.note, updated_at = excluded.updated_at`).run(attemptId, questionId, note, new Date().toISOString());
 }
 
 export function activeAttempt(guestId: string): Attempt | null {
@@ -581,10 +606,12 @@ export function getResult(id: string, guestId: string): AttemptResult {
   const rows = db
     .prepare(`
       SELECT aq.snapshot_json, aq.position, aq.scored,
-             r.response_json, r.confidence, r.flagged, r.checked
+             r.response_json, r.confidence, r.flagged, r.checked, n.note
       FROM attempt_questions aq
       LEFT JOIN responses r
         ON r.attempt_id = aq.attempt_id AND r.question_id = aq.question_id
+      LEFT JOIN question_notes n
+        ON n.attempt_id = aq.attempt_id AND n.question_id = aq.question_id
       WHERE aq.attempt_id = ?
       ORDER BY aq.position
     `)

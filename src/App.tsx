@@ -205,6 +205,7 @@ export function App() {
         attempt={attempt}
         domains={data.certifications.find((item) => item.id === attempt.certificationId)?.domains ?? []}
         onSave={saveResponse}
+        onSaveNote={async (questionId, note) => { await api.saveNote(attempt.id, questionId, note); }}
         onCheck={checkAnswer}
         onSubmit={submit}
         error={error}

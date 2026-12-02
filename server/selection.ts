@@ -4,13 +4,20 @@ import type { Question, StartAttemptInput } from "../shared/types.ts";
 
 export interface SelectedQuestion { question: Question; scored: boolean }
 
-function shuffle<T>(items: T[]): T[] {
+function shuffle<T>(items: T[], random: () => number = Math.random): T[] {
   const copy = [...items];
   for (let index = copy.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
+    const swapIndex = Math.floor(random() * (index + 1));
     [copy[index], copy[swapIndex]] = [copy[swapIndex] as T, copy[index] as T];
   }
   return copy;
+}
+
+export function shuffleChoiceOptions(question: Question, random: () => number = Math.random): Question {
+  if (question.type !== "multiple_choice" && question.type !== "multiple_response") return question;
+  const text = [question.stem, question.explanation, ...question.options.map((option) => option.text), ...Object.values(question.distractorExplanations ?? {})].join(" ");
+  if (/\b(?:option|choice|answer)\s+[A-E]\b|\b(?:all|none|both) of the (?:above|below)\b/i.test(text)) return question;
+  return { ...question, options: shuffle(question.options, random) };
 }
 
 function allocate(total: number, weights: Array<{ id: number; weight: number }>): Map<number, number> {

@@ -12,6 +12,7 @@ import { AIB_C01_COMMUNITY_COMMIT, AIB_C01_COMMUNITY_REPOSITORY } from "../../sh
 import { localizedDomainName } from "../localization/content.pt-BR.ts";
 import { hasLocalizedSafeQuestion, localizeSafeQuestion } from "../localization/questions.pt-BR.ts";
 import { QuestionInput } from "./QuestionInput.tsx";
+import { LanguageSwitch } from "./LanguageSwitch.tsx";
 
 const SESSION_COPY = {
   en: {
@@ -44,6 +45,7 @@ export function SessionView({
   attempt,
   domains,
   onSave,
+  onSaveNote,
   onCheck,
   onSubmit,
   error,
@@ -53,6 +55,7 @@ export function SessionView({
   attempt: Attempt;
   domains: Array<{ id: number; title: string }>;
   onSave: (input: SaveResponseInput) => Promise<Attempt>;
+  onSaveNote: (questionId: string, note: string) => Promise<void>;
   onCheck: (questionId: string) => Promise<Attempt>;
   onSubmit: () => Promise<AttemptResult>;
   error: string | null;
@@ -62,6 +65,17 @@ export function SessionView({
   const [position, setPosition] = useState(0);
   const [remaining, setRemaining] = useState(() => secondsRemaining(attempt.deadlineAt));
   const [saving, setSaving] = useState(false);
+  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>(() => Object.fromEntries(attempt.questions.map((item) => [item.id, item.note ?? ""])));
+  const [savedNotes, setSavedNotes] = useState<Record<string, string>>(() => Object.fromEntries(attempt.questions.map((item) => [item.id, item.note ?? ""])));
+  const [savingNote, setSavingNote] = useState(false);
+  const noteDraftsRef = useRef(noteDrafts);
+  const savedNotesRef = useRef(savedNotes);
+  const pendingNoteRef = useRef<Promise<void> | null>(null);
+  const submittingRef = useRef(false);
+  const saveNoteRef = useRef(onSaveNote);
+  noteDraftsRef.current = noteDrafts;
+  savedNotesRef.current = savedNotes;
+  saveNoteRef.current = onSaveNote;
   const [confirming, setConfirming] = useState(false);
   const [operationError, setOperationError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -70,6 +84,7 @@ export function SessionView({
   const submitTriggerRef = useRef<HTMLButtonElement>(null);
   const modalRef = useRef<HTMLElement>(null);
   const question = attempt.questions[position];
+  const hasUnsavedNotes = Object.keys(noteDrafts).some((id) => noteDrafts[id] !== savedNotes[id]);
   const answered = attempt.questions.filter((item) => item.response !== null).length;
   const fallbackDomainTitle = domains.find((item) => item.id === question?.domainId)?.title ?? (locale === "pt-BR" ? "Tema de estudo" : "Study topic");
   const domainTitle = locale === "pt-BR" && question
@@ -147,15 +162,21 @@ export function SessionView({
   }
 
   async function submitSession() {
-    if (submitting) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setOperationError(null);
     try {
+      if (pendingNoteRef.current) await pendingNoteRef.current;
+      for (const [id, note] of Object.entries(noteDraftsRef.current)) {
+        if (note !== savedNotesRef.current[id]) await saveNoteRef.current(id, note);
+      }
       await onSubmit();
     } catch {
       setOperationError(copy.submitFailed);
       setConfirming(false);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
@@ -227,14 +248,14 @@ export function SessionView({
           <strong>{copy.question} {position + 1} {copy.of} {attempt.questionCount}</strong>
         </div>
         <div className="session-status">
-          <label className="locale-toggle" lang={locale}><span>{locale === "pt-BR" ? "Idioma" : "Language"}</span><select aria-label={locale === "pt-BR" ? "Idioma" : "Language"} value={locale} onChange={(event) => onLocaleChange(event.target.value as StudyLocale)}><option value="en">English</option><option value="pt-BR">Português (Brasil)</option></select></label>
+          <div className="locale-toggle" lang={locale}><span>{locale === "pt-BR" ? "Idioma" : "Language"}</span><LanguageSwitch locale={locale} onChange={onLocaleChange} /></div>
           <span>{answered} {copy.answered}</span>
           {attempt.deadlineAt && (
             <strong className={remaining <= 300 ? "timer urgent" : "timer"}>
               {formatTime(remaining)}
             </strong>
           )}
-          <button ref={submitTriggerRef} className="button secondary compact" onClick={() => setConfirming(true)}>
+          <button ref={submitTriggerRef} className="button secondary compact" disabled={savingNote} onClick={() => setConfirming(true)}>
             {copy.submit}
           </button>
         </div>
@@ -278,6 +299,25 @@ export function SessionView({
             onChange={(response) => void saveResponse(response)}
             locale={locale}
           />
+          <section className="question-notes" lang={locale} aria-label={locale === "pt-BR" ? "Anotações da questão" : "Question notes"}>
+            <label htmlFor="question-note">{locale === "pt-BR" ? "Sua anotação" : "Your note"}</label>
+            <textarea id="question-note" maxLength={5000} rows={3} value={noteDrafts[question.id] ?? ""} disabled={savingNote || submitting} placeholder={locale === "pt-BR" ? "Escreva algo para revisar depois…" : "Write something to review later…"} onChange={(event) => setNoteDrafts((current) => ({ ...current, [question.id]: event.target.value }))} />
+            <div className="question-notes-actions">
+              <span role="status">{noteDrafts[question.id] !== savedNotes[question.id] ? (locale === "pt-BR" ? "Anotação não salva" : "Unsaved note") : (locale === "pt-BR" ? "Anotações salvas aparecem no relatório." : "Saved notes appear in your report.")}</span>
+              <button type="button" className="button secondary compact" disabled={savingNote || submitting || noteDrafts[question.id] === savedNotes[question.id]} onClick={() => {
+                const id = question.id;
+                const note = noteDrafts[id] ?? "";
+                setSavingNote(true);
+                setOperationError(null);
+                const pending = onSaveNote(id, note).then(() => {
+                  savedNotesRef.current = { ...savedNotesRef.current, [id]: note };
+                  setSavedNotes(savedNotesRef.current);
+                });
+                pendingNoteRef.current = pending;
+                void pending.catch(() => setOperationError(locale === "pt-BR" ? "Não foi possível salvar a anotação. Tente novamente." : "Could not save your note. Try again.")).finally(() => { if (pendingNoteRef.current === pending) pendingNoteRef.current = null; setSavingNote(false); });
+              }}>{savingNote ? (locale === "pt-BR" ? "Salvando…" : "Saving…") : (locale === "pt-BR" ? "Salvar anotação" : "Save note")}</button>
+            </div>
+          </section>
           {question.provenance?.repository === AIB_C01_COMMUNITY_REPOSITORY && (
             <p className="question-source-attribution">
               {copy.sourceLabel}: <a href={`${AIB_C01_COMMUNITY_REPOSITORY}/blob/${AIB_C01_COMMUNITY_COMMIT}/${question.provenance.sourcePath}`} target="_blank" rel="noreferrer">{question.provenance.upstreamId}</a> · Copyright © 2026 zghanw · <a href="/licenses/zghanw-aib-mit.txt" target="_blank" rel="noreferrer">MIT License</a>
@@ -345,7 +385,7 @@ export function SessionView({
                 disabled={position === attempt.questions.length - 1}
                 onClick={() => setPosition((current) => current + 1)}
               >{copy.next}</button>
-              <button className="button secondary compact mobile-submit" onClick={() => setConfirming(true)}>{copy.submitSession}</button>
+              <button className="button secondary compact mobile-submit" disabled={savingNote} onClick={() => setConfirming(true)}>{copy.submitSession}</button>
             </div>
           </div>
         </article>
@@ -359,9 +399,10 @@ export function SessionView({
             <p>
               {attempt.questionCount - answered} {copy.remain}
             </p>
+            {hasUnsavedNotes && <p>{locale === "pt-BR" ? "As anotações pendentes serão salvas antes da entrega." : "Unsaved notes will be saved before submission."}</p>}
             <div className="modal-actions">
               <button ref={cancelSubmitRef} className="button secondary" onClick={() => { setConfirming(false); submitTriggerRef.current?.focus(); }}>{copy.keepWorking} <kbd>Esc</kbd></button>
-              <button className="button primary" disabled={submitting} onClick={() => void submitSession()}>{submitting ? copy.submitting : copy.submitNow}</button>
+              <button className="button primary" disabled={submitting || savingNote} onClick={() => void submitSession()}>{submitting ? copy.submitting : copy.submitNow}</button>
             </div>
           </section>
         </div>

@@ -178,6 +178,26 @@ async function startGuestServer(t: TestContext, databasePath: string, mode = "pr
   return { origin, request: (path: string, init?: RequestInit) => fetch(origin + path, init) };
 }
 
+test("question note API enforces guest ownership and input limits", { timeout: 15_000 }, async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "aif-guest-notes-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const { request } = await startGuestServer(t, join(directory, "test.db"));
+  const cookie = `cloud_cert_lab_guest=${"n".repeat(43)}`;
+  const headers = { cookie, origin: guestAppOrigin, "content-type": "application/json" };
+  const response = await request("/api/attempts", { method: "POST", headers, body: JSON.stringify({ mode: "practice", certificationId: "aif-c01", domainIds: [1], questionCount: 10 }) });
+  const attempt = await response.json();
+  const questionId = attempt.questions[0].id;
+  const save = (note: unknown, requestHeaders = headers) => request(`/api/attempts/${attempt.id}/note`, { method: "PUT", headers: requestHeaders, body: JSON.stringify({ questionId, note }) });
+  assert.equal((await save("Review this concept")).status, 200);
+  assert.equal((await save("x".repeat(5001))).status, 400);
+  assert.equal((await save({})).status, 400);
+  assert.equal((await save("other", { ...headers, cookie: `cloud_cert_lab_guest=${"m".repeat(43)}` })).status, 404);
+  assert.equal((await save("other", { ...headers, origin: "https://untrusted.example" })).status, 400);
+  assert.equal((await (await request(`/api/attempts/${attempt.id}`, { headers: { cookie } })).json()).questions[0].note, "Review this concept");
+  assert.equal((await request("/api/guest-data", { method: "DELETE", headers })).status, 200);
+  assert.equal((await request(`/api/attempts/${attempt.id}`, { headers: { cookie } })).status, 404);
+});
+
 test("the health endpoint exposes only readiness for GET and HEAD", { timeout: 15_000 }, async (t) => {
   const directory = mkdtempSync(join(tmpdir(), "aif-health-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
