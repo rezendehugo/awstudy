@@ -34,12 +34,22 @@ describe("study hub", () => {
   for (const theme of ["light", "dark"]) {
     it(`meets accessibility checks in ${theme} theme`, () => {
       visitHub(650);
-      cy.get(".preferences select").last().select(theme);
+      cy.get(".preferences select").select(theme);
       cy.get(".track-card summary").first().click();
       cy.injectAxe();
       cy.checkA11y(undefined, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] } }, (violations) => { if (violations.length) throw new Error(violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(", ")).join("; ")}`).join(" | ")); });
     });
   }
+
+  it("navigates between the study hub and practice using the shared header", () => {
+    visitHub(390);
+    cy.get(".hub-primary-nav").contains("button", "Practice").click();
+    cy.get(".practice-launch").should("be.visible").click();
+    cy.get(".quick-practice").should("be.visible");
+    cy.get(".hub-primary-nav").contains("button", "Learn").click();
+    cy.get("#study-tracks").should("be.visible");
+    cy.get(".track-card").should("have.length", 3);
+  });
 
   it("supports keyboard access to guides and persistent language choice", () => {
     visitHub(650);
@@ -47,7 +57,7 @@ describe("study hub", () => {
     cy.focused().should("match", "summary");
     cy.press(Cypress.Keyboard.Keys.SPACE);
     cy.get(".track-card").first().find(".track-guide").should("be.visible");
-    cy.get(".preferences select").first().select("pt-BR");
+    cy.get(".preview-language").click();
     cy.get("html").should("have.attr", "lang", "pt-BR");
     cy.reload();
     cy.get("html").should("have.attr", "lang", "pt-BR");

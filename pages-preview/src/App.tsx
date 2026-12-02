@@ -117,7 +117,7 @@ export function App() {
 
   return (
     <>
-      <TopBar locale={locale} theme={theme} onLocale={setLocale} onTheme={setTheme}>
+      <TopBar locale={locale} theme={theme} onLocale={setLocale} onTheme={setTheme} onHome={() => { setPage("hub"); window.scrollTo({ top: 0 }); }} onSection={(section) => { setPage("hub"); requestAnimationFrame(() => document.getElementById(section)?.scrollIntoView()); }}>
         {page === "exam" && attempt.status === "active" && (
           <span>{Object.values(attempt.answers).filter((answer) => answer.response).length}/65</span>
         )}
