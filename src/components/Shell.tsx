@@ -146,11 +146,6 @@ export function Shell({
           ))}
           </div>
         </nav>
-        <div className="sidebar-footer">
-          <button className={focusMode ? "focus-toggle active" : "focus-toggle"} onClick={() => onFocusModeChange(!focusMode)} aria-pressed={focusMode} aria-label={focusMode ? copy.disableFocus : copy.enableFocus}>
-            <Icon>◌</Icon><span className="nav-label">{copy.focus}</span>
-          </button>
-        </div>
       </aside>
       <main className="main-content" inert={aboutOpen}>
         <div className="sky-canvas" aria-hidden="true">
@@ -159,6 +154,9 @@ export function Shell({
         <header className="main-toolbar">
           <div className="locale-toggle"><span>{copy.language}</span><LanguageSwitch locale={locale} onChange={onLocaleChange} /></div>
           <label className="locale-toggle"><span>{copy.certification}</span><span className="certification-selector"><CertificationIcon id={certificationId} /><select aria-label={copy.certification} value={certificationId} onChange={(event) => onCertificationChange(event.target.value as CertificationId)}>{certifications.map((item) => <option key={item.id} value={item.id}>{item.shortName}</option>)}</select></span></label>
+          <button className={focusMode ? "focus-toggle active" : "focus-toggle"} type="button" onClick={() => onFocusModeChange(!focusMode)} aria-pressed={focusMode} aria-label={focusMode ? copy.disableFocus : copy.enableFocus} title={focusMode ? copy.disableFocus : copy.enableFocus}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="5" /><path d="M12 2v3m0 14v3M2 12h3m14 0h3" /></svg>
+          </button>
           <button
             className={`atmosphere-toggle atmosphere-toggle-${atmosphere}`}
             type="button"

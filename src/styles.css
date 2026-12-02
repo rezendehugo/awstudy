@@ -50,10 +50,10 @@ a { color: inherit; text-decoration: none; }
   z-index: 4;
 }
 .sidebar:hover, .sidebar:focus-within { box-shadow: 18px 0 32px rgba(7, 20, 31, .18); width: 236px; }
-.sidebar-footer { margin-top: auto; min-width: 206px; padding-top: 18px; }
-.focus-toggle { align-items: center; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.11); border-radius: 9px; color: #c5d4dc; display: flex; gap: 13px; min-width: 206px; padding: 11px 12px; text-align: left; }
-.focus-toggle:hover, .focus-toggle.active { background: rgba(217,242,140,.13); border-color: rgba(217,242,140,.44); color: #fff; }
-.focus-toggle.active .icon { color: var(--lime); }
+.focus-toggle { align-items: center; align-self: end; background: rgba(255,255,255,.78); border: 1px solid rgba(15,38,58,.3); border-radius: 50%; color: var(--navy-dark); display: inline-flex; flex: 0 0 43px; height: 43px; justify-content: center; padding: 0; width: 43px; }
+.focus-toggle:hover { background: #fff; border-color: var(--navy-dark); }
+.focus-toggle.active { background: #d9f28c; border-color: #17324d; color: #0f263a; }
+.focus-toggle svg { height: 20px; width: 20px; }
 .brand {
   align-items: center;
   background: transparent;
@@ -765,8 +765,6 @@ kbd { background: #fff; border: 1px solid #c8c8c2; border-bottom-width: 2px; bor
   .sidebar .brand { min-width: 0; padding: 0; }
   .brand-weather { flex-basis: 38px; height: 38px; width: 38px; border-radius: 12px; }
   .brand-mark { height: 35px; width: 35px; }
-  .sidebar-footer { grid-column: 2; grid-row: 1; min-width: 0; padding: 0; }
-  .focus-toggle { min-width: 0; padding: 8px 10px; font-size: 12px; gap: 6px; }
   .sidebar nav { grid-column: 1 / -1; min-width: 0; }
   .primary-nav { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
   .primary-nav .nav-item { flex: 1 0 auto; justify-content: center; gap: 6px; min-width: 0; padding: 9px 10px; font-size: 12px; }
@@ -774,7 +772,7 @@ kbd { background: #fff; border: 1px solid #c8c8c2; border-bottom-width: 2px; bor
   .main-toolbar { align-items: end; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 16px 20px 0; }
   .main-toolbar .locale-toggle { min-width: 0; }
   .main-toolbar .locale-toggle select { max-width: 100%; min-width: 0; }
-  .main-toolbar .atmosphere-toggle { flex-basis: 40px; height: 40px; width: 40px; }
+  .main-toolbar .atmosphere-toggle, .main-toolbar .focus-toggle { flex-basis: 40px; height: 40px; width: 40px; }
   .page { padding-top: 26px; }
   .home-intro { gap: 16px; margin-bottom: 24px; }
   .home-intro h1 { font-size: clamp(32px, 6vw, 44px); margin-bottom: 10px; }

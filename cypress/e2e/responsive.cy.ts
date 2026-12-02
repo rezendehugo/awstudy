@@ -1,4 +1,29 @@
 describe("responsive study experience", () => {
+  for (const width of [390, 650, 1440]) {
+    it(`keeps the focus toggle compact, accessible and persistent at ${width}px`, () => {
+      cy.viewport(width, 900);
+      cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
+      cy.get(".main-toolbar button[aria-label='Enable Focus mode']")
+        .should("be.visible").and("have.attr", "aria-pressed", "false")
+        .then(($button) => { expect($button[0].getBoundingClientRect().width).to.be.lessThan(55); });
+      cy.get(".main-toolbar button[aria-label='Enable Focus mode']").focus();
+      cy.press(Cypress.Keyboard.Keys.SPACE);
+      cy.get(".main-toolbar button[aria-label='Disable Focus mode']").should("have.attr", "aria-pressed", "true");
+      cy.get(".app-shell").should("have.class", "focus-mode");
+      cy.reload();
+      cy.get(".main-toolbar button[aria-label='Disable Focus mode']").should("have.attr", "aria-pressed", "true");
+      cy.get(".main-toolbar button[aria-label='Disable Focus mode']").click();
+      cy.get(".app-shell").should("not.have.class", "focus-mode");
+    });
+  }
+  it("labels the focus toggle in Portuguese and keeps its state", () => {
+    cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
+    cy.get(".language-switch").click();
+    cy.get(".main-toolbar button[aria-label='Ativar modo de foco']").should("have.attr", "aria-pressed", "false").click();
+    cy.get(".main-toolbar button[aria-label='Desativar modo de foco']").should("have.attr", "aria-pressed", "true");
+    cy.reload();
+    cy.get(".main-toolbar button[aria-label='Desativar modo de foco']").should("have.attr", "aria-pressed", "true");
+  });
   it("switches language using one button and remembers the selection", () => {
     cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
     cy.get(".language-switch").should("have.attr", "data-locale", "en").click();
