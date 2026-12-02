@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { createServer } from "node:net";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 
 const testDirectory = await mkdtemp(join(tmpdir(), "awstudy-preview-cypress-"));
 const probe = createServer();
@@ -21,9 +22,11 @@ try {
     const timer = setTimeout(() => reject(new Error("Preview server did not start within 15 seconds")), 15_000);
     server.once("error", (error) => { clearTimeout(timer); reject(error); });
     server.once("exit", (code) => { clearTimeout(timer); reject(new Error(`Preview server exited before readiness (${code})`)); });
+    let output = "";
     server.stdout.on("data", (chunk) => {
       process.stdout.write(chunk);
-      if (String(chunk).includes(`127.0.0.1:${port}`)) { clearTimeout(timer); resolve(); }
+      output += String(chunk);
+      if (stripVTControlCharacters(output).includes(`127.0.0.1:${port}`)) { clearTimeout(timer); resolve(); }
     });
   });
   const cypress = spawn(process.execPath, [cypressCli, "run", "--browser", "electron", "--config-file", "cypress.preview.config.ts", ...process.argv.slice(2)], {
