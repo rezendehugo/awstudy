@@ -1,28 +1,9 @@
 describe("responsive study experience", () => {
-  for (const width of [390, 650, 1440]) {
-    it(`keeps the focus toggle compact, accessible and persistent at ${width}px`, () => {
-      cy.viewport(width, 900);
-      cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
-      cy.get(".main-toolbar button[aria-label='Enable Focus mode']")
-        .should("be.visible").and("have.attr", "aria-pressed", "false")
-        .then(($button) => { expect($button[0].getBoundingClientRect().width).to.be.lessThan(55); });
-      cy.get(".main-toolbar button[aria-label='Enable Focus mode']").focus();
-      cy.press(Cypress.Keyboard.Keys.SPACE);
-      cy.get(".main-toolbar button[aria-label='Disable Focus mode']").should("have.attr", "aria-pressed", "true");
-      cy.get(".app-shell").should("have.class", "focus-mode");
-      cy.reload();
-      cy.get(".main-toolbar button[aria-label='Disable Focus mode']").should("have.attr", "aria-pressed", "true");
-      cy.get(".main-toolbar button[aria-label='Disable Focus mode']").click();
-      cy.get(".app-shell").should("not.have.class", "focus-mode");
-    });
-  }
-  it("labels the focus toggle in Portuguese and keeps its state", () => {
-    cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
-    cy.get(".language-switch").click();
-    cy.get(".main-toolbar button[aria-label='Ativar modo de foco']").should("have.attr", "aria-pressed", "false").click();
-    cy.get(".main-toolbar button[aria-label='Desativar modo de foco']").should("have.attr", "aria-pressed", "true");
-    cy.reload();
-    cy.get(".main-toolbar button[aria-label='Desativar modo de foco']").should("have.attr", "aria-pressed", "true");
+  it("ignores an old focus preference and keeps the atmosphere visible", () => {
+    cy.visit("/", { onBeforeLoad(window) { window.localStorage.setItem("cloud-certification-lab:focus-mode", "true"); } });
+    cy.get(".app-shell").should("not.have.class", "focus-mode");
+    cy.get(".sky-canvas").should("be.visible");
+    cy.get(".focus-toggle").should("not.exist");
   });
   it("switches language using one button and remembers the selection", () => {
     cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
@@ -49,12 +30,10 @@ describe("responsive study experience", () => {
   }
 
   for (const atmosphere of ["day", "dusk", "night"]) {
-    for (const focus of [false, true]) {
-      it(`keeps dropdown options readable in ${atmosphere}${focus ? " focus mode" : ""}`, () => {
+      it(`keeps dropdown options readable in ${atmosphere}`, () => {
         cy.viewport(650, 900);
         cy.visit("/", { onBeforeLoad(window) {
           window.localStorage.setItem("cloud-certification-lab:atmosphere", atmosphere);
-          window.localStorage.setItem("cloud-certification-lab:focus-mode", String(focus));
         } });
         cy.get(".certification-card").should("have.length", 3);
         checkDropdownOptions();
@@ -67,7 +46,6 @@ describe("responsive study experience", () => {
         cy.get(".question-panel select").should("exist");
         checkDropdownOptions();
       });
-    }
   }
 
   for (const [width, height] of [[390, 844], [650, 900], [1024, 768], [1440, 900]]) {

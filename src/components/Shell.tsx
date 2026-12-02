@@ -18,7 +18,6 @@ const SHELL_COPY = {
     nav: { home: "Home", learn: "Learn", practice: "Practice", simulation: "Simulation", results: "Results" },
     primaryNavigation: "Primary navigation", tagline: "Study with focus", language: "Language",
     portuguese: "Português (Brasil)", preview: "Portuguese is available as an optional machine-translated draft. Existing reviewed translations take precedence; generated text has not received human language review.",
-    focus: "Focus mode", enableFocus: "Enable Focus mode", disableFocus: "Disable Focus mode",
     atmosphere: "Atmosphere", selected: "selected", switchTo: "Switch to", certification: "Certification",
     footerAbout: "About & licenses", footerNotice: "Independent AWS certification study. Not affiliated with or endorsed by Amazon Web Services.",
     license: "Question bank attributions", aboutEyebrow: "About this study tool", aboutTitle: "Independent study, private progress.",
@@ -34,7 +33,6 @@ const SHELL_COPY = {
     nav: { home: "Início", learn: "Aprender", practice: "Praticar", simulation: "Simulado", results: "Resultados" },
     primaryNavigation: "Navegação principal", tagline: "Estude com foco", language: "Idioma",
     portuguese: "Português (Brasil)", preview: "O português está disponível como tradução automática opcional. As traduções revisadas que já existiam têm prioridade; os textos gerados ainda não passaram por revisão humana de idioma.",
-    focus: "Modo de foco", enableFocus: "Ativar modo de foco", disableFocus: "Desativar modo de foco",
     atmosphere: "Atmosfera", selected: "selecionada", switchTo: "Mudar para", certification: "Certificação",
     footerAbout: "Sobre e licenças", footerNotice: "Material independente de estudo para certificações AWS. Sem vínculo ou endosso da Amazon Web Services.",
     license: "Atribuições dos bancos de questões", aboutEyebrow: "Sobre esta ferramenta de estudo", aboutTitle: "Estudo independente, progresso privado.",
@@ -73,8 +71,6 @@ export function Shell({
   certifications,
   certificationId,
   onCertificationChange,
-  focusMode,
-  onFocusModeChange,
   atmosphere,
   onAtmosphereChange,
   locale,
@@ -88,8 +84,6 @@ export function Shell({
   certifications: LearnerCertification[];
   certificationId: CertificationId;
   onCertificationChange: (id: CertificationId) => void;
-  focusMode: boolean;
-  onFocusModeChange: (enabled: boolean) => void;
   atmosphere: Atmosphere;
   onAtmosphereChange: (value: Atmosphere) => void;
   locale: StudyLocale;
@@ -119,7 +113,7 @@ export function Shell({
   }
 
   return (
-    <div className={`app-shell atmosphere-${atmosphere}${focusMode ? " focus-mode" : ""}`}>
+    <div className={`app-shell atmosphere-${atmosphere}`}>
       <aside className="sidebar" inert={aboutOpen}>
         <button className="brand" onClick={() => onNavigate("home")} aria-label={locale === "pt-BR" ? "Início do Cloud Certification Lab" : "Cloud Certification Lab home"}>
           <span className="brand-weather" aria-hidden="true">
@@ -154,9 +148,6 @@ export function Shell({
         <header className="main-toolbar">
           <div className="locale-toggle"><span>{copy.language}</span><LanguageSwitch locale={locale} onChange={onLocaleChange} /></div>
           <label className="locale-toggle"><span>{copy.certification}</span><span className="certification-selector"><CertificationIcon id={certificationId} /><select aria-label={copy.certification} value={certificationId} onChange={(event) => onCertificationChange(event.target.value as CertificationId)}>{certifications.map((item) => <option key={item.id} value={item.id}>{item.shortName}</option>)}</select></span></label>
-          <button className={focusMode ? "focus-toggle active" : "focus-toggle"} type="button" onClick={() => onFocusModeChange(!focusMode)} aria-pressed={focusMode} aria-label={focusMode ? copy.disableFocus : copy.enableFocus} title={focusMode ? copy.disableFocus : copy.enableFocus}>
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="5" /><path d="M12 2v3m0 14v3M2 12h3m14 0h3" /></svg>
-          </button>
           <button
             className={`atmosphere-toggle atmosphere-toggle-${atmosphere}`}
             type="button"

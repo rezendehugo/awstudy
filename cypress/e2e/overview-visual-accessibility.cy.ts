@@ -5,11 +5,10 @@ const views: Overview[] = ["Home", "Learn", "Practice", "Simulation", "Results"]
 const atmospheres: Atmosphere[] = ["day", "dusk", "night"];
 const languageSwitch = ".main-toolbar .language-switch";
 
-function visit(atmosphere: Atmosphere, focusMode = false) {
+function visit(atmosphere: Atmosphere) {
   cy.visit("/", {
     onBeforeLoad(window) {
       window.localStorage.setItem("cloud-certification-lab:atmosphere", atmosphere);
-      window.localStorage.setItem("cloud-certification-lab:focus-mode", String(focusMode));
     },
   });
   cy.get(".app-shell").should("have.class", `atmosphere-${atmosphere}`);
@@ -69,16 +68,6 @@ function checkNightReadingSurfaces() {
       const style = getComputedStyle(element);
       expect(style.color, `${element.className || element.tagName} must not inherit body black`).not.equal("rgb(32, 38, 41)");
       expect(contrastRatio(style.color, nearestSolidBackground(element)), `${element.className || element.tagName} contrast`).to.be.at.least(4.5);
-    });
-  });
-}
-
-function checkFocusReadingText() {
-  cy.get("body").then(($body) => {
-    Cypress.$($body).find("main h1, main h2, main p, .domain-tabs button, .theory-heading nav a").filter(":visible").each((_, element) => {
-      const style = getComputedStyle(element);
-      expect(contrastRatio(style.color, nearestSolidBackground(element)), `${element.tagName} focus-mode contrast`).to.be.at.least(4.5);
-      expect(style.textShadow, `${element.tagName} should not rely on atmospheric text shadow in Focus mode`).to.equal("none");
     });
   });
 }
@@ -779,19 +768,6 @@ describe("overview visual and accessibility gate", () => {
       });
     }
   }
-
-  it("Focus mode removes the sky and ambient decoration on every overview", () => {
-    for (const view of views) {
-      visit("night", true);
-      if (view !== "Home") cy.contains("button", view).click({ force: true });
-      cy.get(".app-shell").should("have.class", "focus-mode");
-      cy.get(".sky-canvas").should("not.be.visible");
-      cy.get(".main-content").should("have.css", "background-color", "rgb(255, 255, 255)");
-      checkAccessibility();
-      checkFocusReadingText();
-      cy.screenshot(`${view.toLowerCase()}-focus`);
-    }
-  });
 
   it("the toolbar controls explain the selected certification and next atmosphere", () => {
     visit("night");

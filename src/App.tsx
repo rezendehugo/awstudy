@@ -57,12 +57,7 @@ export function App() {
   const [certificationId, setCertificationId] = useState<CertificationId>("aif-c01");
   const [learnDomainId, setLearnDomainId] = useState<DomainId | undefined>();
   const [practiceDomainIds, setPracticeDomainIds] = useState<DomainId[] | undefined>();
-  const [focusMode, setFocusMode] = useState(() => window.localStorage.getItem("cloud-certification-lab:focus-mode") === "true");
   const [atmosphere, setAtmosphere] = useState<Atmosphere>(savedAtmosphere);
-
-  useEffect(() => {
-    window.localStorage.setItem("cloud-certification-lab:focus-mode", String(focusMode));
-  }, [focusMode]);
 
   useEffect(() => {
     window.localStorage.setItem("cloud-certification-lab:atmosphere", atmosphere);
@@ -216,7 +211,7 @@ export function App() {
   }
 
   return (
-    <Shell view={view} onNavigate={setView} certifications={data.certifications} certificationId={certificationId} onCertificationChange={selectCertification} focusMode={focusMode} onFocusModeChange={setFocusMode} atmosphere={atmosphere} onAtmosphereChange={setAtmosphere} locale={locale} onLocaleChange={changeLocale} onClearHistory={clearHistory} studyActionPending={busy}>
+    <Shell view={view} onNavigate={setView} certifications={data.certifications} certificationId={certificationId} onCertificationChange={selectCertification} atmosphere={atmosphere} onAtmosphereChange={setAtmosphere} locale={locale} onLocaleChange={changeLocale} onClearHistory={clearHistory} studyActionPending={busy}>
       {error && (
         <div className="error-banner" role="alert">
           <span>{error}</span>
