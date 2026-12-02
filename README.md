@@ -1,5 +1,3 @@
-# AWS AI Practitioner preview
+# AWS certification study hub
 
-This public preview runs entirely in the browser and covers AIF-C01. Progress remains in browser storage. Portuguese questions are drafts awaiting human review. The broader three-certification application requires a separate Node and SQLite service.
-
-The source is in `source/`; the root contains the built GitHub Pages site. Based on the [original simulator](https://github.com/rezendehugo/aws-certification-simulation-demo) and CloudCertPrep with MIT licenses in `source/LICENSE` and `licenses/`.
+The published site is generated from the study-app branch. Its source is in pages-preview/ on that branch. The source/ directory in this branch preserves the earlier AIF-C01 preview.
