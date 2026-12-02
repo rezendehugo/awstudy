@@ -1,11 +1,11 @@
 import type { Locale } from "./types";
 
 const en = {
-  title: "AIF-C01 simulation",
+  title: "Certification Study Hub",
   subtitle: "65 questions · 90 minutes",
   start: "Start simulation",
   resume: "Resume simulation",
-  demo: "AIF-C01 static preview",
+  demo: "Independent AWS study",
   english: "Original English question content.",
   minutes: "minutes",
   questions: "Questions",
@@ -79,11 +79,11 @@ const en = {
 } as const;
 
 const pt: Record<keyof typeof en, string> = {
-  title: "Simulado AIF-C01",
+  title: "Central de estudos",
   subtitle: "65 questões · 90 minutos",
   start: "Iniciar simulado",
   resume: "Continuar simulado",
-  demo: "Prévia estática AIF-C01",
+  demo: "Estudo independente AWS",
   english: "Versão PT-BR comunitária ainda não revisada integralmente. Consulte a documentação oficial da AWS quando um termo parecer ambíguo.",
   minutes: "minutos",
   questions: "Questões",

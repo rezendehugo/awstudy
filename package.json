@@ -26,7 +26,9 @@
     "translation:promote-ptbr": "node scripts/promote-ptbr-translation.mjs",
     "translation:test": "PYTHONPATH=translation-engine/src python3 -m unittest discover -s translation-engine/tests -v",
     "db:maintain": "node scripts/maintain-db.mjs",
-    "memory:benchmark": "node scripts/benchmark-memory.mjs"
+    "memory:benchmark": "node scripts/benchmark-memory.mjs",
+    "build:preview": "tsc --noEmit -p pages-preview/tsconfig.json && vite build --config pages-preview/vite.config.ts",
+    "e2e:preview": "node scripts/run-preview-cypress.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.112.0",

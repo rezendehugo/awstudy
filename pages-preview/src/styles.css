@@ -8,3 +8,5 @@
 .compact-submit{display:none}
 @media(max-width:1150px){.compact-submit{display:inline-block}}
 @media(max-width:800px){.actionbar{flex-wrap:wrap}.compact-submit{order:5;width:100%}}
+
+.hub-navigation{display:flex;align-items:center;gap:14px;padding:12px 24px;color:var(--muted);font-size:.875rem;flex-wrap:wrap}.hub-navigation button{background:var(--panel);color:var(--text)}

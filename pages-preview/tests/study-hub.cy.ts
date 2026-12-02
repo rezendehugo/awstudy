@@ -1,0 +1,98 @@
+/// <reference types="cypress" />
+/// <reference types="cypress-axe" />
+
+function visitHub(width = 390) {
+  cy.viewport(width, 900);
+  cy.visit("/awstudy/", {
+    onBeforeLoad(win) {
+      win.localStorage.clear();
+      Object.defineProperty(win.navigator, "language", { value: "en-US" });
+    },
+  });
+}
+
+describe("study hub", () => {
+  for (const width of [390, 650, 1440]) {
+    it(`shows the three usable certification guides at ${width}px`, () => {
+      visitHub(width);
+      cy.document().its("documentElement.scrollWidth").should("be.lte", width);
+      cy.get(".track-card").should("have.length", 3);
+      for (const code of ["CLF-C02", "AIF-C01", "AIB-C01"]) {
+        cy.contains(".track-card", code).within(() => {
+          cy.get("summary").should("be.visible").click();
+          cy.get(".track-guide").should("be.visible").within(() => {
+            cy.get("a[href^='https://']").should("exist");
+          });
+        });
+        cy.document().its("documentElement.scrollWidth").should("be.lte", width);
+      }
+      cy.get(".practice-launch").should("be.visible");
+      cy.get(".welcome-actions .primary").should("be.visible");
+    });
+  }
+
+  for (const theme of ["light", "dark"]) {
+    it(`meets accessibility checks in ${theme} theme`, () => {
+      visitHub(650);
+      cy.get(".preferences select").last().select(theme);
+      cy.get(".track-card summary").first().click();
+      cy.injectAxe();
+      cy.checkA11y(undefined, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] } }, (violations) => { if (violations.length) throw new Error(violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(", ")).join("; ")}`).join(" | ")); });
+    });
+  }
+
+  it("supports keyboard access to guides and persistent language choice", () => {
+    visitHub(650);
+    cy.get(".track-card summary").first().then(($summary) => $summary[0].focus());
+    cy.focused().should("match", "summary");
+    cy.press(Cypress.Keyboard.Keys.SPACE);
+    cy.get(".track-card").first().find(".track-guide").should("be.visible");
+    cy.get(".preferences select").first().select("pt-BR");
+    cy.get("html").should("have.attr", "lang", "pt-BR");
+    cy.reload();
+    cy.get("html").should("have.attr", "lang", "pt-BR");
+    cy.get(".track-card").should("have.length", 3);
+  });
+
+  it("preserves an active simulation while using quick practice", () => {
+    visitHub(650);
+    cy.get(".welcome-actions .primary").click();
+    cy.window().then((win) => {
+      const before = win.localStorage.getItem("awstudy-preview-attempt-v1");
+      expect(JSON.parse(before!).status).to.equal("active");
+      cy.get(".hub-navigation button").click();
+      cy.contains("Your simulation timer is still running").should("be.visible");
+      cy.get(".practice-launch").click();
+      cy.contains("Your simulation timer is still running").should("be.visible");
+      cy.contains("button", "Return to simulation").click();
+      cy.get(".exam").should("be.visible");
+      cy.window().then((current) => expect(current.localStorage.getItem("awstudy-preview-attempt-v1")).to.equal(before));
+    });
+  });
+
+  it("resumes a separate untimed practice session and reviews results", () => {
+    visitHub(650);
+    const fullAttempt = JSON.stringify({ version: 1, status: "ready", startedAt: null, deadlineAt: null, submittedAt: null, position: 0, answers: {} });
+    cy.window().then((win) => win.localStorage.setItem("awstudy-preview-attempt-v1", fullAttempt));
+    cy.get(".practice-launch").click();
+    cy.get(".quick-practice").should("contain.text", "Question 1 of 20");
+    cy.injectAxe();
+    cy.checkA11y(undefined, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] } }, (violations) => { if (violations.length) throw new Error(violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(", ")).join("; ")}`).join(" | ")); });
+    cy.get(".quick-practice input[type=radio], .quick-practice input[type=checkbox]").first().check({ force: true });
+    cy.contains(".quick-practice button", "Next").click();
+    cy.get(".quick-practice").should("contain.text", "Question 2 of 20");
+    cy.reload();
+    cy.get(".quick-practice").should("contain.text", "Question 2 of 20");
+    cy.contains(".quick-practice button", "Previous").click();
+    cy.get(".quick-practice input:checked").should("exist");
+    for (let position = 1; position < 20; position++) cy.contains(".quick-practice button", "Next").click();
+    cy.get(".quick-practice").should("contain.text", "Question 20 of 20");
+    cy.contains(".quick-practice button", "Finish practice").click();
+    cy.contains("Practice results").should("be.visible");
+    cy.injectAxe();
+    cy.checkA11y(undefined, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] } }, (violations) => { if (violations.length) throw new Error(violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(", ")).join("; ")}`).join(" | ")); });
+    cy.get(".quick-review-item button").first().click();
+    cy.get(".quick-review-item").first().should("contain.text", "Correct answer");
+    cy.window().then((win) => expect(win.localStorage.getItem("awstudy-preview-attempt-v1")).to.equal(fullAttempt));
+  });
+});

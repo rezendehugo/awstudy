@@ -1,5 +1,7 @@
-# AIF-C01 static preview
+# AWS certification study hub
 
-This standalone preview is adapted from [AWS Certification Simulation Demo](https://github.com/rezendehugo/aws-certification-simulation-demo/tree/c75bd49c44da2e94a07b01512e36aca742ded425), copyright 2026 Hugo Rezende, under the included MIT license. Its question content is adapted from CloudCertPrep under the MIT license in `public/licenses/cloudcertprep-mit.txt`.
+This static GitHub Pages preview offers concise guides for Cloud Practitioner (CLF-C02), AI Practitioner (AIF-C01), and AI Business Strategist (AIB-C01). The AI Practitioner track also includes a 20-question untimed practice session and a 65-question, 90-minute simulation. Practice and simulation progress are stored separately in the browser. Portuguese question copy is a community draft that has not been fully reviewed.
 
-Build from the parent checkout with `npx vite build --config pages-preview/vite.config.ts`. The output is `dist-pages-preview/` and expects the GitHub Pages project path `/awstudy/`. This preview runs entirely in the browser and covers AIF-C01; the broader Node and SQLite application is a separate runtime. Portuguese question copy is a draft awaiting human review.
+The preview is adapted from [AWS Certification Simulation Demo](https://github.com/rezendehugo/aws-certification-simulation-demo/tree/c75bd49c44da2e94a07b01512e36aca742ded425), copyright 2026 Hugo Rezende, under the included MIT license. Question content is adapted from CloudCertPrep under the MIT license in `public/licenses/cloudcertprep-mit.txt`.
+
+From the parent checkout, run `npm run build:preview` and `npm run e2e:preview`. The output is `dist-pages-preview/` and expects the GitHub Pages project path `/awstudy/`. It runs in the browser; the broader Node and SQLite application is a separate runtime. Static question answers are included in the downloaded files, so the preview is not suitable for administering an official exam.
