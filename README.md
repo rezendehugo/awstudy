@@ -43,8 +43,8 @@ share metadata. You can omit it for local builds.
 English is the default. Select **Português (Brasil)** from the language
 control to switch the interface. The browser remembers your preference.
 AIF-C01 and CLF-C02 have PT-BR question resources, including labeled
-machine-translation drafts. AIB-C01 lessons and some Domain 1 questions have
-unreviewed PT-BR drafts; remaining questions fall back to English.
+machine-translation drafts. AIB-C01 lessons have unreviewed PT-BR drafts;
+AIB-C01 questions currently fall back to English.
 
 The AIF-C01 and CLF-C02 simulations each use 65 questions and 90 minutes,
 including 15 unscored questions. The AIB-C01 simulation follows the beta
