@@ -7,7 +7,7 @@ import { hasLocalizedContentSection, localizedDomainName } from "../localization
 const COPY = {
   en: {
     eyebrow: "Learn", title: "Build a mental model before memorizing services.",
-    aifSubtitle: "Book- and AWS-grounded theory", clfSubtitle: "Generated study outlines", aibSubtitle: "Business-focused exam lessons",
+    aifSubtitle: "Book- and AWS-grounded theory", clfSubtitle: "Generated study outlines", aibSubtitle: "Business-focused exam lessons", saaSubtitle: "Architecture study lessons",
     theorySections: "theory sections",
     domains: "Exam domains", ofExam: "of the exam", mainIdeas: "Main ideas",
     comparisons: "High-frequency comparisons", notes: "Deep study notes",
@@ -16,7 +16,7 @@ const COPY = {
   },
   "pt-BR": {
     eyebrow: "Aprender", title: "Construa um modelo mental antes de memorizar serviços.",
-    aifSubtitle: "Teoria baseada no livro e em fontes da AWS", clfSubtitle: "Roteiros de estudo organizados", aibSubtitle: "Lições de foco empresarial",
+    aifSubtitle: "Teoria baseada no livro e em fontes da AWS", clfSubtitle: "Roteiros de estudo organizados", aibSubtitle: "Lições de foco empresarial", saaSubtitle: "Lições sobre arquitetura",
     theorySections: "seções teóricas",
     domains: "Domínios da prova", ofExam: "da prova", mainIdeas: "Ideias principais",
     comparisons: "Comparações frequentes", notes: "Notas de estudo aprofundado",
@@ -55,9 +55,10 @@ export function LearnView({
         <span className="eyebrow">{copy.eyebrow}</span>
         <h1>{copy.title}</h1>
         <p>{locale === "pt-BR"
-          ? `${certification.id === "aif-c01" ? copy.aifSubtitle : certification.id === "aib-c01" ? copy.aibSubtitle : copy.clfSubtitle} para a certificação ${certification.shortName}.`
-          : `${certification.id === "aif-c01" ? copy.aifSubtitle : certification.id === "aib-c01" ? copy.aibSubtitle : copy.clfSubtitle} organized for ${certification.shortName} preparation.`}</p>
+          ? `${certification.id === "aif-c01" ? copy.aifSubtitle : certification.id === "aib-c01" ? copy.aibSubtitle : certification.id === "saa-c03" ? copy.saaSubtitle : copy.clfSubtitle} para a certificação ${certification.shortName}.`
+          : `${certification.id === "aif-c01" ? copy.aifSubtitle : certification.id === "aib-c01" ? copy.aibSubtitle : certification.id === "saa-c03" ? copy.saaSubtitle : copy.clfSubtitle} organized for ${certification.shortName} preparation.`}</p>
       </header>
+      {locale === "pt-BR" && certification.id === "saa-c03" && <p className="locale-preview-notice" lang="pt-BR">As lições e questões SAA-C03 estão disponíveis em inglês.</p>}
       <div className="domain-tabs" role="tablist" aria-label={copy.domains}>
         {certification.domains.map((item) => {
           const title = locale === "pt-BR" ? localizedDomainName(certification.id, item.id, item.title) : item.title;

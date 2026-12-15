@@ -1,4 +1,4 @@
-export type CertificationId = "aif-c01" | "clf-c02" | "aib-c01";
+export type CertificationId = "aif-c01" | "clf-c02" | "aib-c01" | "saa-c03";
 export type DomainId = number;
 export type QuestionType =
   | "multiple_choice"

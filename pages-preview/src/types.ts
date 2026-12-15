@@ -7,6 +7,6 @@ export type TranslationStatus = "machine-draft" | "human-reviewed" | "aws-verifi
 export interface QuestionTranslation { stem:string; options:Record<string,string>; matchChoices?:Record<string,string>; explanation:string; status:TranslationStatus; sourceRevision:string; reviewer?:string; reviewedAt?:string }
 export type QuestionTranslations = Record<string,QuestionTranslation>;
 export interface AnswerState { response:Response|null; flagged:boolean; confidence:"low"|"medium"|"high" }
-export interface AttemptState { version:1; status:"ready"|"active"|"submitted"; startedAt:string|null; deadlineAt:string|null; submittedAt:string|null; position:number; answers:Record<string,AnswerState> }
+export interface AttemptState { selectedQuestions?: Question[]; version:1; status:"ready"|"active"|"submitted"; startedAt:string|null; deadlineAt:string|null; submittedAt:string|null; position:number; answers:Record<string,AnswerState> }
 export interface DomainScore { domainId:number; correct:number; total:number; percentage:number }
 export interface Result { score:number; total:number; percentage:number; unanswered:number; elapsedSeconds:number; domainScores:DomainScore[] }

@@ -1,8 +1,9 @@
 import { CERTIFICATIONS } from "../shared/constants.ts";
 import type { ContentSection } from "../shared/types.ts";
 import { AIB_CONTENT } from "./aib-content.ts";
+import { SAA_CONTENT } from "./saa-content.ts";
 
-export const PUBLIC_CONTENT: ContentSection[] = [...CERTIFICATIONS.filter((certification) => certification.id !== "aib-c01").flatMap((certification) =>
+export const PUBLIC_CONTENT: ContentSection[] = [...CERTIFICATIONS.filter((certification) => certification.id !== "aib-c01" && certification.id !== "saa-c03").flatMap((certification) =>
   certification.domains.map((domain) => ({
     id: `public-${certification.id}-domain-${domain.id}`,
     certificationId: certification.id,
@@ -25,4 +26,4 @@ export const PUBLIC_CONTENT: ContentSection[] = [...CERTIFICATIONS.filter((certi
     recall: ["Summarize this domain in one minute", "Give one scenario for each major concept", "Explain why two plausible alternatives are wrong"],
     sources: [certification.officialGuide],
     verifiedAt: certification.verifiedAt,
-  }))), ...AIB_CONTENT];
+  }))), ...AIB_CONTENT, ...SAA_CONTENT];

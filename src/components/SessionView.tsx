@@ -16,7 +16,7 @@ import { LanguageSwitch } from "./LanguageSwitch.tsx";
 const SESSION_COPY = {
   en: {
     simulation: "simulation", practice: "practice", question: "Question", of: "of", answered: "answered", submit: "Submit",
-    chooseTwo: "Select two responses.", arrange: "Arrange all items in the correct order.", saving: "Saving your answer…", saved: "Answers save automatically.",
+    chooseTwo: "Select two responses.", chooseAll: "Select all correct responses.", arrange: "Arrange all items in the correct order.", saving: "Saving your answer…", saved: "Answers save automatically.",
     navigation: "Question navigator", choose: "choose", navigate: "navigate", flag: "flag", check: "check", submitShortcut: "submit",
     correct: "Correct", review: "Review this one", flagged: "⚑ Flagged for review", flagForReview: "⚐ Flag for review", confidence: "Confidence",
     low: "Low", medium: "Medium", high: "High", previous: "Previous", checkAnswer: "Check answer", next: "Next", submitSession: "Submit session",
@@ -27,7 +27,7 @@ const SESSION_COPY = {
   },
   "pt-BR": {
     simulation: "simulado", practice: "prática", question: "Questão", of: "de", answered: "respondidas", submit: "Entregar",
-    chooseTwo: "Selecione duas alternativas.", arrange: "Organize todos os itens na ordem correta.", saving: "Salvando sua resposta…", saved: "As respostas são salvas automaticamente.",
+    chooseTwo: "Selecione duas alternativas.", chooseAll: "Selecione todas as respostas corretas.", arrange: "Organize todos os itens na ordem correta.", saving: "Salvando sua resposta…", saved: "As respostas são salvas automaticamente.",
     navigation: "Navegador de questões", choose: "selecionar", navigate: "navegar", flag: "marcar", check: "conferir", submitShortcut: "entregar",
     correct: "Correta", review: "Revise esta questão", flagged: "⚑ Marcada para revisão", flagForReview: "⚐ Marcar para revisão", confidence: "Confiança",
     low: "Baixa", medium: "Média", high: "Alta", previous: "Anterior", checkAnswer: "Conferir resposta", next: "Próxima", submitSession: "Entregar sessão",
@@ -291,7 +291,7 @@ export function SessionView({
         </div>
       </header>
 
-      {locale === "pt-BR" && <p className="locale-preview-notice session-locale-notice" lang="pt-BR" role="status">{copy.preview}</p>}
+      {locale === "pt-BR" && <p className="locale-preview-notice session-locale-notice" lang="pt-BR" role="status">{attempt.certificationId === "saa-c03" ? "As questões SAA-C03 estão disponíveis em inglês." : copy.preview}</p>}
       <div className="session-body">
         <aside ref={questionNavRef} className="question-nav" aria-label={copy.navigation}>
           {attempt.questions.map((item, index) => (
@@ -318,7 +318,7 @@ export function SessionView({
           </div>}
           <h1>{currentQuestion.stem}</h1>
           {question.type === "multiple_response" && (
-            <p className="instruction" lang={locale}>{copy.chooseTwo}</p>
+            <p className="instruction" lang={locale}>{attempt.certificationId === "saa-c03" ? copy.chooseAll : copy.chooseTwo}</p>
           )}
           {question.type === "ordering" && (
             <p className="instruction" lang={locale}>{copy.arrange}</p>

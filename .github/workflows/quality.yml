@@ -45,4 +45,4 @@ jobs:
       - run: npm run build
       - run: npm run typecheck:cypress
       - name: Test responsive layouts, session controls, and notes
-        run: npm run e2e -- --spec cypress/e2e/responsive.cy.ts,cypress/e2e/session-layout.cy.ts,cypress/e2e/question-notes.cy.ts
+        run: npm run e2e -- --spec cypress/e2e/responsive.cy.ts,cypress/e2e/session-layout.cy.ts,cypress/e2e/question-notes.cy.ts,cypress/e2e/saa-track.cy.ts

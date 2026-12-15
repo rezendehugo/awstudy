@@ -1,4 +1,4 @@
-import { domainNames, translate } from "../i18n.ts";
+import { namesFor, translate } from "../i18n.ts";
 import type { AnswerState, Locale, Question, Result } from "../types.ts";
 
 const prompts: Record<Locale, string> = {
@@ -16,6 +16,7 @@ export function markdownReport(
   questions: Question[],
   answers: Record<string, AnswerState>,
   locale: Locale,
+  track: "aif" | "saa" = "aif",
 ): string {
   const weak = [...result.domainScores].sort((a, b) => a.percentage - b.percentage).slice(0, 3);
   const missed = questions
@@ -25,9 +26,9 @@ export function markdownReport(
         answers[question.id]?.response &&
         weak.some((domain) => domain.domainId === question.domainId),
     )
-    .map((question) => `- ${domainNames[locale][question.domainId]}: ${question.stem}`)
+    .map((question) => `- ${namesFor(locale, track)[question.domainId]}: ${question.stem}`)
     .join("\n");
-  return `# AIF-C01 — ${translate(locale, "result")}
+  return `# ${track === "saa" ? "SAA-C03" : "AIF-C01"} — ${translate(locale, "result")}
 
 ${translate(locale, "score")}: ${result.score}/${result.total} (${result.percentage}%)
 ${reportNotes[locale]}
@@ -35,11 +36,11 @@ ${translate(locale, "unanswered")}: ${result.unanswered}
 
 ## ${translate(locale, "domainPerformance")}
 
-${result.domainScores.map((domain) => `- ${domainNames[locale][domain.domainId]} — ${domain.percentage}%`).join("\n")}
+${result.domainScores.map((domain) => `- ${namesFor(locale, track)[domain.domainId]} — ${domain.percentage}%`).join("\n")}
 
 ## ${translate(locale, "recommendations")}
 
-${weak.map((domain) => `- ${domainNames[locale][domain.domainId]} (${domain.percentage}%)`).join("\n")}
+${weak.map((domain) => `- ${namesFor(locale, track)[domain.domainId]} (${domain.percentage}%)`).join("\n")}
 
 ## ${translate(locale, "evidence")}
 
@@ -49,17 +50,17 @@ ${prompts[locale]}
 `;
 }
 
-export function jsonReport(result: Result, locale: Locale): string {
+export function jsonReport(result: Result, locale: Locale, track: "aif" | "saa" = "aif"): string {
   const { domainScores, ...summary } = result;
   return JSON.stringify(
     {
       schemaVersion: 1,
-      certification: "AIF-C01",
+      certification: track === "saa" ? "SAA-C03" : "AIF-C01",
       locale,
       note: reportNotes[locale],
       ...summary,
       domainScores: domainScores.map(({ domainId, ...score }) => ({
-        domain: domainNames[locale][domainId],
+        domain: namesFor(locale, track)[domainId],
         ...score,
       })),
     },

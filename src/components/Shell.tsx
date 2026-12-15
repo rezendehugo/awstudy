@@ -26,7 +26,7 @@ const SHELL_COPY = {
     confirmClearHistory: "Clear this browser’s study history, including unfinished attempts? This cannot be undone.",
     historyCleared: "Study history cleared.", clearHistoryFailed: "Could not clear your study history. Try again.",
     awsDisclosure: "Cloud Certification Lab is independent and is not affiliated with, endorsed by, or sponsored by Amazon Web Services. AWS is a trademark of Amazon.com, Inc.",
-    licenseBody: "CloudCertPrep material is MIT licensed, Copyright © 2026 Alex Santonastaso. The AIB-C01 bank also includes 340 questions from zghanw/aws-ai-business-strategist at commit 233c7725dc9ff2e6e04158337d52632b80afa8f9, under the MIT License, Copyright © 2026 zghanw.",
+    licenseBody: "CloudCertPrep material is MIT licensed, Copyright © 2026 Alex Santonastaso. The AIB-C01 bank also includes 340 questions from zghanw/aws-ai-business-strategist at commit 233c7725dc9ff2e6e04158337d52632b80afa8f9, under the MIT License, Copyright © 2026 zghanw. The SAA-C03 bank includes 200 questions from zghanw/aws-solutions-architect-associate under the MIT License, Copyright © 2026 zghanw.",
     readLicense: "Read the question source and attribution notice",
   },
   "pt-BR": {
@@ -41,7 +41,7 @@ const SHELL_COPY = {
     confirmClearHistory: "Apagar o histórico de estudo deste navegador, incluindo tentativas em andamento? Esta ação é irreversível.",
     historyCleared: "Histórico de estudo apagado.", clearHistoryFailed: "Não foi possível apagar seu histórico. Tente novamente.",
     awsDisclosure: "O Cloud Certification Lab é independente e não tem vínculo com, endosso ou patrocínio da Amazon Web Services. AWS é uma marca registrada da Amazon.com, Inc.",
-    licenseBody: "O material CloudCertPrep está sob licença MIT, Copyright © 2026 Alex Santonastaso. O banco AIB-C01 também inclui 340 questões de zghanw/aws-ai-business-strategist no commit 233c7725dc9ff2e6e04158337d52632b80afa8f9, sob licença MIT, Copyright © 2026 zghanw.",
+    licenseBody: "O material CloudCertPrep está sob licença MIT, Copyright © 2026 Alex Santonastaso. O banco AIB-C01 também inclui 340 questões de zghanw/aws-ai-business-strategist no commit 233c7725dc9ff2e6e04158337d52632b80afa8f9, sob licença MIT, Copyright © 2026 zghanw. O banco SAA-C03 inclui 200 questões de zghanw/aws-solutions-architect-associate sob licença MIT, Copyright © 2026 zghanw.",
     readLicense: "Ler a fonte das questões e o aviso de atribuição",
   },
 } as const;
@@ -179,7 +179,7 @@ export function Shell({
           </div>
           <p>{copy.awsDisclosure}</p>
           <p>{copy.licenseBody}</p>
-          <p><a href="/licenses/aib-c01-source-attribution.txt" target="_blank" rel="noreferrer">{copy.readLicense}</a> · <a href="/licenses/zghanw-aib-mit.txt" target="_blank" rel="noreferrer">zghanw MIT License</a> · <a href="/licenses/cloudcertprep-mit.txt" target="_blank" rel="noreferrer">CloudCertPrep MIT License</a></p>
+          <p><a href="/licenses/aib-c01-source-attribution.txt" target="_blank" rel="noreferrer">{copy.readLicense}</a> · <a href="/licenses/zghanw-aib-mit.txt" target="_blank" rel="noreferrer">zghanw MIT License</a> · <a href="/licenses/saa-source-attribution.txt" target="_blank" rel="noreferrer">SAA-C03 source and license</a> · <a href="/licenses/cloudcertprep-mit.txt" target="_blank" rel="noreferrer">CloudCertPrep MIT License</a></p>
         </section>
       </div>}
     </div>

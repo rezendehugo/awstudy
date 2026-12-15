@@ -31,6 +31,8 @@ import { validateQuestion } from "../shared/validation.ts";
 import { CONTENT_SECTIONS } from "./content.ts";
 import { CLF_CONTENT } from "./clf-content.ts";
 import { AIB_CONTENT } from "./aib-content.ts";
+import { SAA_CONTENT } from "./saa-content.ts";
+import { SAA_COMMUNITY_PACK_ID, SAA_COMMUNITY_QUESTIONS, SAA_C03_COMMUNITY_REPOSITORY, SAA_C03_COMMUNITY_COMMIT } from "./saa-community-questions.ts";
 import { PUBLIC_CONTENT } from "./public-content.ts";
 import { config } from "./config.ts";
 import { GUEST_COOKIE_MAX_AGE_SECONDS } from "./guest-session.ts";
@@ -190,6 +192,7 @@ function seedDatabase(): void {
     ...CONTENT_SECTIONS.map((section) => ({ ...section, certificationId: "aif-c01" as const })),
     ...CLF_CONTENT,
     ...AIB_CONTENT,
+    ...SAA_CONTENT,
   ];
   for (const section of allContent) {
     upsertContent.run(section.id, section.certificationId, section.domainId, JSON.stringify(section));
@@ -229,6 +232,9 @@ function seedDatabase(): void {
   upsertSourcePack(AIB_COMMUNITY_PACK_ID, "aib-c01", "AIB-C01 community question bank by zghanw", AIB_C01_COMMUNITY_REPOSITORY, AIB_C01_COMMUNITY_COMMIT, "MIT, Copyright © 2026 zghanw");
   const communityAibCount = Number((db.prepare("SELECT COUNT(*) AS count FROM questions WHERE pack_id = ?").get(AIB_COMMUNITY_PACK_ID) as { count: number }).count);
   if (communityAibCount !== AIB_COMMUNITY_QUESTIONS.length) insertPackQuestions(AIB_COMMUNITY_PACK_ID, AIB_COMMUNITY_QUESTIONS);
+  upsertSourcePack(SAA_COMMUNITY_PACK_ID, "saa-c03", "SAA-C03 community question bank by zghanw", SAA_C03_COMMUNITY_REPOSITORY, SAA_C03_COMMUNITY_COMMIT, "MIT, Copyright © 2026 zghanw");
+  const communitySaaCount = Number((db.prepare("SELECT COUNT(*) AS count FROM questions WHERE pack_id = ?").get(SAA_COMMUNITY_PACK_ID) as { count: number }).count);
+  if (communitySaaCount !== SAA_COMMUNITY_QUESTIONS.length) insertPackQuestions(SAA_COMMUNITY_PACK_ID, SAA_COMMUNITY_QUESTIONS);
 }
 
 function upsertSourcePack(id: string, certificationId: CertificationId, name: string, repository: string | null, commitSha: string | null, license: string | null): void {

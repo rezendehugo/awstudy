@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import d1 from "../../vendor/zghanw/saa-c03/domain1.json";
+import d2 from "../../vendor/zghanw/saa-c03/domain2.json";
+import d3 from "../../vendor/zghanw/saa-c03/domain3.json";
+import d4 from "../../vendor/zghanw/saa-c03/domain4.json";
+import { selectSaaExam, saaAttemptKey, shuffleSaaOptions } from "./domain/saa";
 import { QuickPractice } from "./components/QuickPractice";
 import { Results } from "./components/Results";
 import { Simulation } from "./components/Simulation";
@@ -22,6 +27,11 @@ import {
 import type { AttemptState, Locale, Question, QuestionTranslations, Theme } from "./types";
 
 const questions = questionsData as Question[];
+const saaQuestions: Question[] = [d1,d2,d3,d4].flatMap(pack => pack.questions.map(q => ({
+  id: `saa:${q.id}`, domainId: q.d, objective: "", type: q.a.length > 1 ? "multiple_response" as const : "multiple_choice" as const,
+  stem: q.q, options: shuffleSaaOptions(q.o.map((text, index) => ({ id: String(index), text })), `saa:${q.id}`), correctAnswer: q.a.map(String),
+  explanation: q.r.map((rationale, index) => `${q.o[index]}: ${rationale}`).join("\n\n"), scored: true, source: `${pack.repository}/blob/${pack.commit}/${pack.sourcePath}`,
+})));
 const translations = portugueseTranslations as QuestionTranslations;
 
 function scrollToTop(): void {
@@ -29,14 +39,16 @@ function scrollToTop(): void {
 }
 
 export function App() {
-  const [attempt, setAttempt] = useState<AttemptState>(loadAttempt);
-  const [page, setPage] = useState<"hub" | "exam" | "practice">(() => sessionStorage.getItem("awstudy-preview-page") === "practice" ? "practice" : loadAttempt().status === "ready" ? "hub" : "exam");
+  const [track, setTrack] = useState<"aif" | "saa">(() => sessionStorage.getItem("awstudy-preview-track") === "saa" ? "saa" : "aif");
+  const [attempt, setAttempt] = useState<AttemptState>(() => loadAttempt(sessionStorage.getItem("awstudy-preview-track") === "saa" ? saaAttemptKey : undefined));
+  const [page, setPage] = useState<"hub" | "exam" | "practice">(() => sessionStorage.getItem("awstudy-preview-page") === "practice" ? "practice" : loadAttempt(sessionStorage.getItem("awstudy-preview-track") === "saa" ? saaAttemptKey : undefined).status === "ready" ? "hub" : "exam");
   const [locale, setLocale] = useState<Locale>(loadLocale);
   const [theme, setTheme] = useState<Theme>(loadTheme);
 
   useEffect(() => {
     sessionStorage.setItem("awstudy-preview-page", page);
-  }, [page]);
+    sessionStorage.setItem("awstudy-preview-track", track);
+  }, [page, track]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -61,7 +73,7 @@ export function App() {
 
   function update(next: AttemptState): void {
     setAttempt(next);
-    saveAttempt(next);
+    saveAttempt(next, track === "saa" ? saaAttemptKey : undefined);
   }
 
   function start(): void {
@@ -70,9 +82,10 @@ export function App() {
     const now = new Date();
     update({
       ...freshAttempt(),
+      ...(track === "saa" ? { selectedQuestions: selectSaaExam(saaQuestions) } : {}),
       status: "active",
       startedAt: now.toISOString(),
-      deadlineAt: new Date(now.getTime() + 90 * 60 * 1000).toISOString(),
+      deadlineAt: new Date(now.getTime() + (track === "saa" ? 130 : 90) * 60 * 1000).toISOString(),
     });
     scrollToTop();
   }
@@ -85,11 +98,11 @@ export function App() {
         status: "submitted" as const,
         submittedAt: new Date().toISOString(),
       };
-      saveAttempt(next);
+      saveAttempt(next, track === "saa" ? saaAttemptKey : undefined);
       return next;
     });
     scrollToTop();
-  }, []);
+  }, [track]);
 
   function reset(): void {
     const message =
@@ -97,7 +110,7 @@ export function App() {
         ? "Excluir a tentativa salva e começar novamente?"
         : "Delete the saved attempt and start again?";
     if (attempt.status !== "ready" && !window.confirm(message)) return;
-    clearAttempt();
+    clearAttempt(track === "saa" ? saaAttemptKey : undefined);
     setAttempt(freshAttempt());
     setPage("hub");
     scrollToTop();
@@ -106,13 +119,13 @@ export function App() {
   const result = useMemo(
     () =>
       attempt.status === "submitted" && attempt.startedAt && attempt.submittedAt
-        ? resultFor(questions, attempt.answers, attempt.startedAt, attempt.submittedAt)
+        ? resultFor(track === "saa" ? (attempt.selectedQuestions ?? []) : questions, attempt.answers, attempt.startedAt, attempt.submittedAt)
         : null,
-    [attempt],
+    [attempt, track],
   );
   const localizedQuestions = useMemo(
-    () => questions.map((question) => localizeQuestion(question, locale, translations)),
-    [locale],
+    () => track === "saa" ? (page === "exam" ? (attempt.selectedQuestions ?? []) : saaQuestions) : questions.map((question) => localizeQuestion(question, locale, translations)),
+    [locale, track, page, attempt.selectedQuestions],
   );
 
   return (
@@ -125,11 +138,12 @@ export function App() {
       {page !== "exam" && attempt.status === "active" && <div className="hub-navigation" role="status"><span>{locale === "pt-BR" ? "O cronômetro do simulado continua. Suas respostas estão salvas." : "Your simulation timer is still running. Your answers are saved."}</span><button onClick={() => setPage("exam")}>{locale === "pt-BR" ? "Voltar ao simulado" : "Return to simulation"}</button></div>}
       {page === "exam" && <nav className="hub-navigation" aria-label={locale === "pt-BR" ? "Navegação" : "Navigation"}><button onClick={() => setPage("hub")}>← {locale === "pt-BR" ? "Início" : "Home"}</button>{attempt.status === "active" && <span>{locale === "pt-BR" ? "O cronômetro continua enquanto você navega." : "The timer continues while you browse."}</span>}</nav>}
       {page === "hub" ? (
-        <Welcome locale={locale} resumable={attempt.status !== "ready"} onStart={start} onReset={reset} onPractice={() => setPage("practice")} />
+        <Welcome track={track} onTrack={(next) => { setTrack(next); setAttempt(loadAttempt(next === "saa" ? saaAttemptKey : undefined)); }} locale={locale} resumable={attempt.status !== "ready"} onStart={start} onReset={reset} onPractice={() => setPage("practice")} />
       ) : page === "practice" ? (
-        <QuickPractice questions={localizedQuestions} locale={locale} onExit={() => setPage("hub")} />
+        <QuickPractice key={track} track={track} questions={localizedQuestions} locale={locale} onExit={() => setPage("hub")} />
       ) : attempt.status === "active" ? (
         <Simulation
+          track={track}
           questions={localizedQuestions}
           attempt={attempt}
           locale={locale}
@@ -139,6 +153,7 @@ export function App() {
       ) : (
         result && (
           <Results
+            track={track}
             questions={localizedQuestions}
             answers={attempt.answers}
             result={result}

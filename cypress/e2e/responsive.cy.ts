@@ -35,7 +35,7 @@ describe("responsive study experience", () => {
         cy.visit("/", { onBeforeLoad(window) {
           window.localStorage.setItem("cloud-certification-lab:atmosphere", atmosphere);
         } });
-        cy.get(".certification-card").should("have.length", 3);
+        cy.get(".certification-card").should("have.length", 4);
         checkDropdownOptions();
         cy.contains("button", "Practice").first().click();
         cy.get(".setup-card select").should("exist");
@@ -52,7 +52,7 @@ describe("responsive study experience", () => {
     it(`keeps navigation, controls and certification choices usable at ${width}px`, () => {
       cy.viewport(width, height);
       cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
-      cy.get(".certification-card").should("have.length", 3);
+      cy.get(".certification-card").should("have.length", 4);
       cy.document().its("documentElement.scrollWidth").should("be.lte", width);
       cy.get(".language-switch").should("be.visible");
       cy.get(".main-toolbar select[aria-label='Certification']").should("be.visible");

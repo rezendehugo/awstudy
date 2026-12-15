@@ -77,6 +77,7 @@ test("guest home renders three equivalent certification buttons in English and P
       "clf-c02": { total: 10, domains: [] },
       "aif-c01": { total: 10, domains: [] },
       "aib-c01": { total: 10, domains: [] },
+      "saa-c03": { total: 10, domains: [] },
     },
     activeAttempt: null,
     recentResults: [],
@@ -87,12 +88,13 @@ test("guest home renders three equivalent certification buttons in English and P
       onNavigate() {}, onLearn() {}, onResume() {}, onSelectCertification() {},
     }));
     const buttons = [...html.matchAll(/<button type="button" class="certification-card">([\s\S]*?)<\/button>/g)];
-    assert.equal(buttons.length, 3, locale);
-    assert.equal(buttons.filter(([, label]) => label?.includes('class="certification-icon"') && label.includes('aria-hidden="true"')).length, 3);
+    assert.equal(buttons.length, 4, locale);
+    assert.equal(buttons.filter(([, label]) => label?.includes('class="certification-icon"') && label.includes('aria-hidden="true"')).length, 4);
     for (const [code, name] of [
       ["CLF-C02", "AWS Certified Cloud Practitioner"],
       ["AIF-C01", "AWS Certified AI Practitioner"],
       ["AIB-C01", "AWS Certified AI Business Strategist"],
+      ["SAA-C03", "AWS Certified Solutions Architect – Associate"],
     ] as const) {
       assert.equal(buttons.filter(([, label]) => label?.includes(code) && label.includes(name)).length, 1);
     }

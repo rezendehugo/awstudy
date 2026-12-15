@@ -55,6 +55,7 @@ MIT-licensed content from CloudCertPrep and the AIB-C01 community pack.
 The AIB-C01 community pack includes 340 questions from
 [zghanw/aws-ai-business-strategist](https://github.com/zghanw/aws-ai-business-strategist/tree/233c7725dc9ff2e6e04158337d52632b80afa8f9),
 Copyright © 2026 zghanw, under the [MIT License](public/licenses/zghanw-aib-mit.txt).
+The SAA-C03 community bank contains 200 questions from [zghanw/aws-solutions-architect-associate](https://github.com/zghanw/aws-solutions-architect-associate/tree/68976650414b8465af0383ef51fc88d5618310ae), Copyright © 2026 zghanw, under the [MIT License](public/licenses/saa-zghanw-mit.txt).
 See [content licensing and provenance](docs/CONTENT-LICENSING.md).
 
 ## Verify locally

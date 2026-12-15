@@ -9,6 +9,7 @@
   Refresh deliberately with `npm run aib-bank:import`; the importer pins the
   commit, parses only literal question data, validates the MIT license and
   domain counts, and does not execute upstream JavaScript.
+- SAA-C03 community questions retain their MIT notice and Copyright © 2026 zghanw, repository, pinned commit `68976650414b8465af0383ef51fc88d5618310ae`, and provenance. See `public/licenses/saa-source-attribution.txt`.
 - Public lessons must be newly authored and cite official AWS documentation or
   sources whose redistribution terms have been reviewed.
 - Purchased EPUBs and notes derived from them remain local-only. They must not be

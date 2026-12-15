@@ -174,3 +174,7 @@ export const questionTypeNames = {
   ordering: "ordering",
   matching: "matching",
 } as const satisfies Record<"multiple_choice" | "multiple_response" | "ordering" | "matching", TranslationKey>;
+
+export function namesFor(locale: Locale, track: "aif" | "saa" = "aif"): string[] {
+  return track === "saa" ? ["", "Design Secure Architectures", "Design Resilient Architectures", "Design High-Performing Architectures", "Design Cost-Optimized Architectures"] : domainNames[locale];
+}

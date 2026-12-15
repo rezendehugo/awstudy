@@ -85,6 +85,7 @@ describe("overview visual and accessibility gate", () => {
     ["clf-c02", "CLF-C02", "Cloud Concepts"],
     ["aif-c01", "AIF-C01", "Fundamentals of AI and ML"],
     ["aib-c01", "AIB-C01", "AI Fundamentals and Literacy"],
+    ["saa-c03", "SAA-C03", "Design Secure Architectures"],
   ]) {
     it(`opens the ${code} guest study overview by keyboard`, () => {
       cy.viewport(390, 844);
@@ -92,11 +93,12 @@ describe("overview visual and accessibility gate", () => {
       const startingCertification = id === "aif-c01" ? "clf-c02" : "aif-c01";
       cy.get('select[aria-label="Certification"]').select(startingCertification).should("have.value", startingCertification);
       cy.document().its("documentElement.scrollWidth").should("be.lte", 390);
-      cy.get(".certification-card").should("have.length", 3).then(($cards) => {
+      cy.get(".certification-card").should("have.length", 4).then(($cards) => {
         const bounds = Array.from($cards, (card) => card.getBoundingClientRect());
         expect(new Set(bounds.map(({ width, left }) => `${width} ${left}`)).size).to.equal(1);
         expect(bounds[1].top).to.be.greaterThan(bounds[0].bottom);
         expect(bounds[2].top).to.be.greaterThan(bounds[1].bottom);
+        expect(bounds[3].top).to.be.greaterThan(bounds[2].bottom);
       });
 
       cy.contains("button.certification-card", code).focus();
@@ -191,7 +193,7 @@ describe("overview visual and accessibility gate", () => {
     cy.get(languageSwitch).should("have.attr", "data-locale", "en");
     cy.contains("h1", "Ready when you are.").should("be.visible");
     cy.get(".jump-back-grid").contains("button", "Review results").should("contain.text", "across all certifications");
-    cy.get(".certification-card").should("have.length", 3).then(($cards) => {
+    cy.get(".certification-card").should("have.length", 4).then(($cards) => {
       const bounds = Array.from($cards, (card) => card.getBoundingClientRect());
       expect(new Set(bounds.map(({ top, height }) => `${top} ${height}`)).size).to.equal(1);
       expect(Math.max(...bounds.map(({ width }) => width)) - Math.min(...bounds.map(({ width }) => width))).to.be.lessThan(1);
@@ -212,7 +214,7 @@ describe("overview visual and accessibility gate", () => {
     cy.get("main > [lang='en']").should("not.exist");
     cy.get(".domain-card p[lang='pt-BR']").first().should("contain.text", "Termos fundamentais de IA");
     cy.get(".certification-chooser").should("contain.text", "Escolha uma certificação");
-    cy.get(".certification-card").should("have.length", 3);
+    cy.get(".certification-card").should("have.length", 4);
     cy.get(".home-disclosures").should("contain.text", "a este navegador").and("contain.text", "Apagar histórico de estudo");
     cy.get(".locale-preview-notice").should("contain.text", "tradução automática opcional").and("contain.text", "não passaram por revisão humana");
     cy.contains("button", "Aprender").click({ force: true });
@@ -773,7 +775,7 @@ describe("overview visual and accessibility gate", () => {
     visit("night");
     cy.get('select[aria-label="Certification"]').should("have.value", "aif-c01");
     cy.get('select[aria-label="Certification"] option').then(($options) => {
-      expect(Array.from($options, (option) => option.textContent)).to.have.members(["AIF-C01", "CLF-C02", "AIB-C01"]);
+      expect(Array.from($options, (option) => option.textContent)).to.have.members(["AIF-C01", "CLF-C02", "SAA-C03", "AIB-C01"]);
     });
     cy.get('select[aria-label="Certification"]').select("clf-c02").should("have.value", "clf-c02");
     cy.get(".study-overview-heading").should("contain.text", "CLF-C02");

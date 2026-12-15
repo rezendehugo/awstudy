@@ -63,6 +63,13 @@ const AIB_DOMAINS: Domain[] = [
   { id: 4, title: "Business Readiness, Leadership, and AI Transformation", weight: 24, color: "#A64873", summary: "Assess organizational readiness, lead change, develop workforce capability, and scale successful pilots." },
 ];
 
+const SAA_DOMAINS: Domain[] = [
+  { id: 1, title: "Design Secure Architectures", weight: 30, color: "#5B5BD6", summary: "Design secure access, workloads, and data protection." },
+  { id: 2, title: "Design Resilient Architectures", weight: 26, color: "#0F8A77", summary: "Design resilient, highly available, and decoupled architectures." },
+  { id: 3, title: "Design High-Performing Architectures", weight: 24, color: "#C06C32", summary: "Choose high-performing compute, storage, networking, and databases." },
+  { id: 4, title: "Design Cost-Optimized Architectures", weight: 20, color: "#A64873", summary: "Select cost-effective storage, compute, databases, and network services." },
+];
+
 export const CERTIFICATIONS: Certification[] = [
   {
     id: "aif-c01", name: "AWS Certified AI Practitioner", shortName: "AIF-C01", level: "foundational",
@@ -76,6 +83,13 @@ export const CERTIFICATIONS: Certification[] = [
     scoredQuestionCount: 50, domains: CLF_DOMAINS,
     officialGuide: "https://docs.aws.amazon.com/aws-certification/latest/cloud-practitioner-02/cloud-practitioner-02.html",
     guideVersion: "CLF-C02", verifiedAt: "2026-08-03",
+  },
+  {
+    id: "saa-c03", name: "AWS Certified Solutions Architect – Associate", shortName: "SAA-C03", level: "associate",
+    examQuestionCount: 65, examDurationMinutes: 130, passingScore: 720, scoringScale: "100–1,000",
+    scoredQuestionCount: 50, domains: SAA_DOMAINS,
+    officialGuide: "https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-associate-03/solutions-architect-associate-03.html",
+    guideVersion: "SAA-C03 v1.1", verifiedAt: "2026-12-15",
   },
   {
     id: "aib-c01", name: "AWS Certified AI Business Strategist", shortName: "AIB-C01", level: "business",

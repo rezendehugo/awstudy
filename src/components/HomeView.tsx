@@ -5,7 +5,7 @@ import type { View } from "./Shell.tsx";
 import { localizedDomainName, localizedDomainSummary } from "../localization/content.pt-BR.ts";
 import { CertificationIcon } from "./CertificationIcon.tsx";
 
-const CERTIFICATION_CHOICES: CertificationId[] = ["clf-c02", "aif-c01", "aib-c01"];
+const CERTIFICATION_CHOICES: CertificationId[] = ["clf-c02", "aif-c01", "aib-c01", "saa-c03"];
 
 const HOME_COPY = {
   en: {
@@ -16,6 +16,7 @@ const HOME_COPY = {
       "clf-c02": "Cloud concepts, core AWS services, security, and pricing.",
       "aif-c01": "AI and machine learning fundamentals, generative AI, and responsible use.",
       "aib-c01": "AI strategy, business value, governance, and organizational readiness.",
+      "saa-c03": "Design secure, resilient, high-performing, and cost-optimized AWS architectures.",
     },
     path: "A sample study path",
     steps: ["Read a lesson on one exam topic.", "Practice that topic with feedback.", "Review your results to plan your next session."],
@@ -40,6 +41,7 @@ const HOME_COPY = {
       "clf-c02": "Conceitos de nuvem, principais serviços da AWS, segurança e preços.",
       "aif-c01": "Fundamentos de IA e aprendizado de máquina, IA generativa e uso responsável.",
       "aib-c01": "Estratégia de IA, valor para o negócio, governança e preparo da organização.",
+      "saa-c03": "Projete arquiteturas AWS seguras, resilientes, eficientes e econômicas.",
     },
     path: "Um exemplo de roteiro de estudo",
     steps: ["Leia uma lição sobre um tema da prova.", "Pratique o tema com questões comentadas.", "Revise seus resultados para planejar a próxima sessão."],
