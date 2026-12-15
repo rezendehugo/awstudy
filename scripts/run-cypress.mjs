@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
+import { cypressArtifactEnvironment } from "./cypress-artifacts.mjs";
 
 const databaseDirectory = await mkdtemp(join(tmpdir(), "cloud-certification-lab-cypress-"));
 const databasePath = join(databaseDirectory, "study.db");
@@ -34,7 +35,7 @@ try {
   await ready;
   const cypressCli = fileURLToPath(new URL("./bin/cypress", import.meta.resolve("cypress/package.json")));
   const cypress = spawn(process.execPath, [cypressCli, "run", "--browser", "electron", ...process.argv.slice(2)], {
-    env: { ...process.env, CYPRESS_BASE_URL: `http://127.0.0.1:${port}` },
+    env: { ...process.env, ...cypressArtifactEnvironment(databaseDirectory, process.env), CYPRESS_BASE_URL: `http://127.0.0.1:${port}` },
     stdio: "inherit",
   });
   const exitCode = await new Promise((resolve) => cypress.on("exit", (code) => resolve(code ?? 1)));

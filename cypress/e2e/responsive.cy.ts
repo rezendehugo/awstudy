@@ -73,8 +73,8 @@ describe("responsive study experience", () => {
     cy.visit("/", { onBeforeLoad(window) { window.localStorage.clear(); } });
     cy.get(".sidebar").then(($sidebar) => expect($sidebar[0].getBoundingClientRect().height).to.be.lessThan(150));
     cy.get(".main-toolbar").should("have.css", "flex-direction", "row");
-    cy.get(".certification-grid").should("have.css", "grid-template-columns").then((columns) => {
-      expect(columns.split(" ")).to.have.length(2);
+    cy.get(".certification-grid").should(($grid) => {
+      expect(getComputedStyle($grid[0]).gridTemplateColumns.split(" ")).to.have.length(2);
     });
     cy.get(".certification-card").first().should("be.visible");
   });

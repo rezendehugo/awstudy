@@ -8,7 +8,6 @@ import type {
   SaveResponseInput,
   StudyLocale,
 } from "../../shared/types.ts";
-import { AIB_C01_COMMUNITY_COMMIT, AIB_C01_COMMUNITY_REPOSITORY } from "../../shared/constants.ts";
 import { localizedDomainName } from "../localization/content.pt-BR.ts";
 import { hasLocalizedSafeQuestion, localizeSafeQuestion } from "../localization/questions.pt-BR.ts";
 import { QuestionInput } from "./QuestionInput.tsx";
@@ -25,7 +24,6 @@ const SESSION_COPY = {
     keepWorking: "Keep working", submitNow: "Submit now", submitting: "Submitting…", sessionLabel: (mode: string, id: string) => `${id.toUpperCase()} ${mode}`,
     saveFailed: "Could not save your answer. Try again.", flagFailed: "Could not update the review flag. Try again.", checkFailed: "Could not check your answer. Try again.", submitFailed: "Could not submit your session. Your answers are saved; please try again.", confidenceFailed: "Could not save confidence. Try again.",
     preview: "Portuguese is an optional machine-translated draft. Existing reviewed translations take precedence; generated text has not received human language review.",
-    sourceLabel: "Question from the MIT-licensed AIB-C01 community bank",
   },
   "pt-BR": {
     simulation: "simulado", practice: "prática", question: "Questão", of: "de", answered: "respondidas", submit: "Entregar",
@@ -37,7 +35,6 @@ const SESSION_COPY = {
     keepWorking: "Continuar estudando", submitNow: "Entregar agora", submitting: "Enviando…", sessionLabel: (mode: string, id: string) => `${mode === "simulation" ? "Simulado" : "Prática"} ${id.toUpperCase()}`,
     saveFailed: "Não foi possível salvar sua resposta. Tente novamente.", flagFailed: "Não foi possível atualizar a marcação para revisão. Tente novamente.", checkFailed: "Não foi possível conferir sua resposta. Tente novamente.", submitFailed: "Não foi possível finalizar a sessão. Suas respostas foram salvas; tente novamente.", confidenceFailed: "Não foi possível salvar seu nível de confiança. Tente novamente.",
     preview: "O português está disponível como tradução automática opcional. As traduções revisadas que já existiam têm prioridade; os textos gerados ainda não passaram por revisão humana de idioma.",
-    sourceLabel: "Questão do banco comunitário AIB-C01 sob licença MIT",
   },
 } as const;
 
@@ -68,6 +65,9 @@ export function SessionView({
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>(() => Object.fromEntries(attempt.questions.map((item) => [item.id, item.note ?? ""])));
   const [savedNotes, setSavedNotes] = useState<Record<string, string>>(() => Object.fromEntries(attempt.questions.map((item) => [item.id, item.note ?? ""])));
   const [savingNote, setSavingNote] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const noteInputRef = useRef<HTMLTextAreaElement>(null);
+  const questionNavRef = useRef<HTMLElement>(null);
   const noteDraftsRef = useRef(noteDrafts);
   const savedNotesRef = useRef(savedNotes);
   const pendingNoteRef = useRef<Promise<void> | null>(null);
@@ -90,6 +90,34 @@ export function SessionView({
   const domainTitle = locale === "pt-BR" && question
     ? localizedDomainName(attempt.certificationId, question.domainId, fallbackDomainTitle)
     : fallbackDomainTitle;
+
+  useEffect(() => {
+    if (!hasUnsavedNotes) return;
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [hasUnsavedNotes]);
+
+  useEffect(() => {
+    if (notesOpen && noteInputRef.current) {
+      noteInputRef.current.focus();
+      const end = noteInputRef.current.value.length;
+      noteInputRef.current.setSelectionRange(end, end);
+    }
+  }, [notesOpen]);
+
+  useEffect(() => {
+    const nav = questionNavRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!nav || !current) return;
+    const navBounds = nav.getBoundingClientRect();
+    const buttonBounds = current.getBoundingClientRect();
+    if (buttonBounds.left < navBounds.left) nav.scrollLeft -= navBounds.left - buttonBounds.left + 8;
+    else if (buttonBounds.right > navBounds.right) nav.scrollLeft += buttonBounds.right - navBounds.right + 8;
+  }, [position]);
 
   useEffect(() => {
     if (!attempt.deadlineAt) return;
@@ -191,7 +219,9 @@ export function SessionView({
         return;
       }
       const target = event.target as HTMLElement | null;
-      if (target?.matches("input, select, textarea, button, [contenteditable='true']")) return;
+      if (!confirming && !event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "n" && !target?.matches("input:not([type=radio]):not([type=checkbox]), select, textarea, [contenteditable='true']")) { event.preventDefault(); setNotesOpen((open) => !open); return; }
+      if (target?.matches("input, select, textarea, [contenteditable='true']")) return;
+      if (target?.matches("button")) return;
       if (confirming) {
         return;
       }
@@ -263,7 +293,7 @@ export function SessionView({
 
       {locale === "pt-BR" && <p className="locale-preview-notice session-locale-notice" lang="pt-BR" role="status">{copy.preview}</p>}
       <div className="session-body">
-        <aside className="question-nav" aria-label={copy.navigation}>
+        <aside ref={questionNavRef} className="question-nav" aria-label={copy.navigation}>
           {attempt.questions.map((item, index) => (
             <button
               key={item.id}
@@ -273,6 +303,7 @@ export function SessionView({
                 item.flagged ? "flagged" : "",
               ].join(" ")}
               onClick={() => setPosition(index)}
+              aria-current={index === position ? "step" : undefined}
               aria-label={`${copy.question} ${index + 1}${item.flagged ? locale === "pt-BR" ? ", marcada para revisão" : ", flagged" : ""}`}
             >
               {index + 1}
@@ -281,16 +312,16 @@ export function SessionView({
         </aside>
 
         <article className="question-panel" lang={questionLanguage}>
-          <div className="question-meta">
+          {attempt.mode !== "simulation" && <div className="question-meta" lang={locale}>
             <span>{domainTitle}</span>
             <span>{formatQuestionType(question.type, locale)} · {formatDifficulty(question.difficulty, locale)}</span>
-          </div>
+          </div>}
           <h1>{currentQuestion.stem}</h1>
           {question.type === "multiple_response" && (
-            <p className="instruction">{copy.chooseTwo}</p>
+            <p className="instruction" lang={locale}>{copy.chooseTwo}</p>
           )}
           {question.type === "ordering" && (
-            <p className="instruction">{copy.arrange}</p>
+            <p className="instruction" lang={locale}>{copy.arrange}</p>
           )}
           <QuestionInput
             question={currentQuestion}
@@ -299,35 +330,11 @@ export function SessionView({
             onChange={(response) => void saveResponse(response)}
             locale={locale}
           />
-          <section className="question-notes" lang={locale} aria-label={locale === "pt-BR" ? "Anotações da questão" : "Question notes"}>
-            <label htmlFor="question-note">{locale === "pt-BR" ? "Sua anotação" : "Your note"}</label>
-            <textarea id="question-note" maxLength={5000} rows={3} value={noteDrafts[question.id] ?? ""} disabled={savingNote || submitting} placeholder={locale === "pt-BR" ? "Escreva algo para revisar depois…" : "Write something to review later…"} onChange={(event) => setNoteDrafts((current) => ({ ...current, [question.id]: event.target.value }))} />
-            <div className="question-notes-actions">
-              <span role="status">{noteDrafts[question.id] !== savedNotes[question.id] ? (locale === "pt-BR" ? "Anotação não salva" : "Unsaved note") : (locale === "pt-BR" ? "Anotações salvas aparecem no relatório." : "Saved notes appear in your report.")}</span>
-              <button type="button" className="button secondary compact" disabled={savingNote || submitting || noteDrafts[question.id] === savedNotes[question.id]} onClick={() => {
-                const id = question.id;
-                const note = noteDrafts[id] ?? "";
-                setSavingNote(true);
-                setOperationError(null);
-                const pending = onSaveNote(id, note).then(() => {
-                  savedNotesRef.current = { ...savedNotesRef.current, [id]: note };
-                  setSavedNotes(savedNotesRef.current);
-                });
-                pendingNoteRef.current = pending;
-                void pending.catch(() => setOperationError(locale === "pt-BR" ? "Não foi possível salvar a anotação. Tente novamente." : "Could not save your note. Try again.")).finally(() => { if (pendingNoteRef.current === pending) pendingNoteRef.current = null; setSavingNote(false); });
-              }}>{savingNote ? (locale === "pt-BR" ? "Salvando…" : "Saving…") : (locale === "pt-BR" ? "Salvar anotação" : "Save note")}</button>
-            </div>
-          </section>
-          {question.provenance?.repository === AIB_C01_COMMUNITY_REPOSITORY && (
-            <p className="question-source-attribution">
-              {copy.sourceLabel}: <a href={`${AIB_C01_COMMUNITY_REPOSITORY}/blob/${AIB_C01_COMMUNITY_COMMIT}/${question.provenance.sourcePath}`} target="_blank" rel="noreferrer">{question.provenance.upstreamId}</a> · Copyright © 2026 zghanw · <a href="/licenses/zghanw-aib-mit.txt" target="_blank" rel="noreferrer">MIT License</a>
-            </p>
-          )}
-          {(operationError || error) && <p className="session-error" role="alert">{operationError ?? error}</p>}
-          <p className="save-status" role="status" aria-live="polite">{saving ? copy.saving : copy.saved}</p>
-          <aside className="keyboard-help" aria-label={locale === "pt-BR" ? "Atalhos de teclado" : "Keyboard shortcuts"}>
+          {(operationError || error) && <p className="session-error" lang={locale} role="alert">{operationError ?? error}</p>}
+          <p className="save-status" lang={locale} role="status" aria-live="polite">{saving ? copy.saving : attempt.mode === "simulation" ? "" : copy.saved}</p>
+          <aside className="keyboard-help" lang={locale} aria-label={locale === "pt-BR" ? "Atalhos de teclado" : "Keyboard shortcuts"}>
             <span><kbd>A–E</kbd><kbd>1–5</kbd> {copy.choose}</span><span><kbd>←</kbd><kbd>→</kbd> {copy.navigate}</span>
-            <span><kbd>F</kbd> {copy.flag}</span>{attempt.mode === "practice" && <span><kbd>Enter</kbd> {copy.check}</span>}
+            <span><kbd>F</kbd> {copy.flag}</span><span><kbd>N</kbd> {locale === "pt-BR" ? "anotações" : "notes"}</span>{attempt.mode === "practice" && <span><kbd>Enter</kbd> {copy.check}</span>}
             <span><kbd>Shift</kbd>+<kbd>Enter</kbd> {copy.submitShortcut}</span>
           </aside>
 
@@ -338,8 +345,12 @@ export function SessionView({
             </section>
           )}
 
-          <div className="question-footer">
+          <div className="question-footer" lang={locale}>
             <div className="question-tools">
+          <button type="button" lang={locale} className="note-toggle" aria-label={locale === "pt-BR" ? "Abrir ou fechar anotações" : "Open or close notes"} aria-expanded={notesOpen} aria-keyshortcuts="N" title={locale === "pt-BR" ? "Anotações (N)" : "Notes (N)"} onClick={() => setNotesOpen((open) => !open)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v5h4M8 12h8M8 16h6"/></svg>
+            {(noteDrafts[question.id] ?? "").trim() && <span className="note-indicator" aria-hidden="true" />}
+          </button>
               <button
                 className={question.flagged ? "text-button flagged" : "text-button"}
                 onClick={() => void toggleFlag()}
@@ -388,6 +399,26 @@ export function SessionView({
               <button className="button secondary compact mobile-submit" disabled={savingNote} onClick={() => setConfirming(true)}>{copy.submitSession}</button>
             </div>
           </div>
+          {hasUnsavedNotes && <p className="note-draft-status" lang={locale} role="status">{locale === "pt-BR" ? "Há anotações não salvas nesta sessão." : "Unsaved notes in this session."}</p>}
+          {notesOpen && <section className="question-notes" lang={locale} aria-label={locale === "pt-BR" ? "Anotações da questão" : "Question notes"}>
+            <label htmlFor="question-note">{locale === "pt-BR" ? "Sua anotação" : "Your note"}</label>
+            <textarea ref={noteInputRef} id="question-note" maxLength={5000} rows={3} value={noteDrafts[question.id] ?? ""} disabled={savingNote || submitting} placeholder={locale === "pt-BR" ? "Escreva algo para revisar depois…" : "Write something to review later…"} onChange={(event) => setNoteDrafts((current) => ({ ...current, [question.id]: event.target.value }))} />
+            <div className="question-notes-actions">
+              <span role="status">{noteDrafts[question.id] !== savedNotes[question.id] ? (locale === "pt-BR" ? "Anotação não salva" : "Unsaved note") : (locale === "pt-BR" ? "Anotações salvas aparecem no relatório." : "Saved notes appear in your report.")}</span>
+              <button type="button" className="button secondary compact" disabled={savingNote || submitting || noteDrafts[question.id] === savedNotes[question.id]} onClick={() => {
+                const id = question.id;
+                const note = noteDrafts[id] ?? "";
+                setSavingNote(true);
+                setOperationError(null);
+                const pending = onSaveNote(id, note).then(() => {
+                  savedNotesRef.current = { ...savedNotesRef.current, [id]: note };
+                  setSavedNotes(savedNotesRef.current);
+                });
+                pendingNoteRef.current = pending;
+                void pending.catch(() => setOperationError(locale === "pt-BR" ? "Não foi possível salvar a anotação. Tente novamente." : "Could not save your note. Try again.")).finally(() => { if (pendingNoteRef.current === pending) pendingNoteRef.current = null; setSavingNote(false); });
+              }}>{savingNote ? (locale === "pt-BR" ? "Salvando…" : "Saving…") : (locale === "pt-BR" ? "Salvar anotação" : "Save note")}</button>
+            </div>
+          </section>}
         </article>
       </div>
 

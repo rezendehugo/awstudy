@@ -147,3 +147,14 @@ test("AIB-C01 lessons identify the language of the copy they render", async (t) 
     });
   }
 });
+
+test("community attribution stays in About and project documentation, outside sessions", () => {
+  const session = readFileSync(resolve("src/components/SessionView.tsx"), "utf8");
+  const shell = readFileSync(resolve("src/components/Shell.tsx"), "utf8");
+  const readme = readFileSync(resolve("README.md"), "utf8");
+  assert.doesNotMatch(session, /question-source-attribution|session-source/);
+  for (const text of [shell, readme]) {
+    assert.match(text, /zghanw/);
+    assert.match(text, /MIT License|MIT-licensed/);
+  }
+});

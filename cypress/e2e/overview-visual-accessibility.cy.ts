@@ -738,14 +738,14 @@ describe("overview visual and accessibility gate", () => {
     cy.get(".question-panel").should("have.attr", "lang", "pt-BR");
     cy.get(".answer").eq(1).click(); cy.wait("@saveFormat");
     cy.get(".question-nav button").eq(1).click();
-    cy.contains("Múltiplas respostas").should("be.visible");
+    cy.contains("Selecione duas alternativas.").should("be.visible");
     cy.get(".answer").eq(1).click(); cy.wait("@saveFormat");
     cy.get(".answer").eq(3).click(); cy.wait("@saveFormat");
     cy.get(".question-nav button").eq(2).click();
-    cy.contains("Ordenação").should("be.visible");
+    cy.get(".ordering-list").should("be.visible");
     cy.contains("button", "Confirmar esta ordem").click(); cy.wait("@saveFormat");
     cy.get(".question-nav button").eq(3).click();
-    cy.contains("Associação").should("be.visible");
+    cy.get(".matching-list").should("be.visible");
     [[0, "4"], [1, "1"], [2, "3"], [3, "2"]].forEach(([index, value]) => { cy.get(".matching-list select").eq(Number(index)).select(String(value)); cy.wait("@saveFormat"); });
     cy.contains("button", "Entregar").click({ force: true });
     cy.contains("button", "Entregar agora").click({ force: true });

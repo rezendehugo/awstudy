@@ -52,6 +52,9 @@ format of 85 questions in 170 minutes and scores all questions for practice.
 
 The question banks combine original practice material and attributed
 MIT-licensed content from CloudCertPrep and the AIB-C01 community pack.
+The AIB-C01 community pack includes 340 questions from
+[zghanw/aws-ai-business-strategist](https://github.com/zghanw/aws-ai-business-strategist/tree/233c7725dc9ff2e6e04158337d52632b80afa8f9),
+Copyright © 2026 zghanw, under the [MIT License](public/licenses/zghanw-aib-mit.txt).
 See [content licensing and provenance](docs/CONTENT-LICENSING.md).
 
 ## Verify locally
